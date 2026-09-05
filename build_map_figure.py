@@ -5,12 +5,17 @@
 угрожающей среды и прочности союзных гарантий пересмотр девятой статьи
 оказывается решающим, а при каких безразличным.
 
-Изображаются три вещи. Область, занимаемая всяким фазовым режимом при
-сохранении нынешнего положения. Полоса, в которой пересмотр переводит систему
-через порог. Изолиния порога каскадной дестабилизации.
+Изображаются четыре вещи. Области фазовых режимов при сохранении нынешнего
+положения. Граница срыва при сохранении и та же граница при пересмотре.
+Полоса между ними, где пересмотр переводит систему через порог. Предел
+прочности гарантий, правее которого граница срыва не достигается вовсе.
 
-Величины берутся из самой модели, отчего изображение не может разойтись с
-расчётом.
+Полоса вычисляется на сгущённой решётке, полученной билинейным восполнением
+расчётных узлов средствами numpy, без сторонних пакетов. Сгущение относится к изображению, а не к расчёту, и введено
+затем, чтобы очертание полосы не зависело от шага исходной решётки.
+
+Выноски и словесные пояснения размещены в поле, свободном от изолиний, и на
+содержание не налагаются.
 
 Запуск из корня хранилища.
 
@@ -21,32 +26,29 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import matplotlib
-matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib import rcParams
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
-
-import build_map as bm
-from engine.influence import build_influence
-from engine.markov import MARKOV
-from engine.measurement.inputs import build_inputs
-from engine.measurement.loaders import load_agents, load_observations
-from engine.simulator import Simulator
-from engine.synthesis import phase_thresholds
+import figstyle as fs
 
 THREAT = np.round(np.arange(0.70, 1.86, 0.115), 3)
 TRUST = np.round(np.arange(0.35, 1.66, 0.13), 3)
 CACHE = Path("map_grid.json")
 
-rcParams["font.family"] = "DejaVu Sans"
-rcParams["font.size"] = 9
-rcParams["axes.linewidth"] = 0.8
+REFINE = 481          # узлов сгущённой решётки по каждой оси
 
 
 def compute() -> dict:
+    """Расчёт решётки. Обращения к вычислительному ядру не изменены."""
+    import build_map as bm
+    from engine.influence import build_influence
+    from engine.markov import MARKOV
+    from engine.measurement.inputs import build_inputs
+    from engine.measurement.loaders import load_agents, load_observations
+    from engine.simulator import Simulator
+    from engine.synthesis import phase_thresholds
+
     agents = load_agents("data/agents.csv")
     obs = load_observations("data/observations.csv", agents)
     inputs = build_inputs(agents, obs, bm.HISTORY)
@@ -73,7 +75,127 @@ def compute() -> dict:
             "s12": float(th_["S1->S2"]), "s23": float(th_["S2->S3"])}
 
 
+def _refine(z, th, tr, n):
+    """Билинейное восполнение решётки средствами numpy, без сторонних пакетов."""
+    thf = np.linspace(th.min(), th.max(), n)
+    trf = np.linspace(tr.min(), tr.max(), n)
+    tmp = np.empty((len(th), n))
+    for i in range(len(th)):
+        tmp[i] = np.interp(trf, tr, z[i])
+    out = np.empty((n, n))
+    for j in range(n):
+        out[:, j] = np.interp(thf, th, tmp[:, j])
+    return out, thf, trf
+
+
+def _crossing(col, axis, level):
+    for i in range(len(col) - 1):
+        a, b = col[i], col[i + 1]
+        if (a - level) * (b - level) <= 0 and a != b:
+            t = (level - a) / (b - a)
+            return float(axis[i] + t * (axis[i + 1] - axis[i]))
+    return None
+
+
+def report(keep, rev, s23) -> dict:
+    """Величины, подлежащие приведению в примечании к рисунку."""
+    diff = rev - keep
+    widths, last = [], None
+    for j, tr in enumerate(TRUST):
+        ck = _crossing(keep[:, j], THREAT, s23)
+        cr = _crossing(rev[:, j], THREAT, s23)
+        if ck is not None and cr is not None:
+            widths.append(ck - cr)
+            last = float(tr)
+    return dict(diff_min=float(diff.min()), diff_max=float(diff.max()),
+                sign_stable=bool((diff > 0).all()),
+                width_min=float(min(widths)) if widths else None,
+                width_max=float(max(widths)) if widths else None,
+                trust_last=last)
+
+
+def draw_map(keep, rev, s12, s23, name="figure_map") -> dict:
+    fig, ax = plt.subplots(figsize=(fs.WIDTH, 5.0))
+
+    kf, thf, trf = _refine(keep, THREAT, TRUST, REFINE)
+    rf, _, _ = _refine(rev, THREAT, TRUST, REFINE)
+
+    ax.contourf(trf, thf, kf, levels=[-1.0, s12, s23, 2.0],
+                colors=[fs.FILL_S1, fs.FILL_S2, fs.FILL_S3])
+    band = np.where((kf < s23) & (rf >= s23), 1.0, 0.0)
+    ax.contourf(trf, thf, band, levels=[0.5, 1.5], colors="none",
+                hatches=["////"])
+    ax.contour(trf, thf, kf, levels=[s23], colors=fs.INK,
+               linewidths=fs.KEEP["linewidth"], linestyles="solid")
+    ax.contour(trf, thf, rf, levels=[s23], colors=fs.INK,
+               linewidths=fs.REVISE["linewidth"],
+               linestyles=[fs.REVISE["linestyle"]])
+    ax.contour(trf, thf, kf, levels=[s12], colors=fs.INK,
+               linewidths=fs.THRESHOLD_LOW["linewidth"],
+               linestyles=[fs.THRESHOLD_LOW["linestyle"]])
+
+    rep = report(keep, rev, s23)
+
+    # предел, правее которого граница срыва не достигается вовсе
+    limit = None
+    for j in range(len(TRUST) - 1, -1, -1):
+        if _crossing(rev[:, j], THREAT, s23) is not None:
+            limit = float(TRUST[j])
+            break
+    if limit is not None:
+        ax.axvline(limit, **fs.AUX)
+        ax.annotate("предел достижимости границы срыва",
+                    xy=(limit + 0.02, 1.53),
+                    fontsize=fs.FONT_ANNOT, ha="left", va="bottom",
+                    color=fs.INK)
+
+    # выноски уведены в поле ниже изолиний, содержания не пересекают
+    ax.annotate("граница срыва без пересмотра", xy=(0.404, 1.462),
+                xytext=(0.78, 1.33), fontsize=fs.FONT_ANNOT,
+                ha="left", va="center", color=fs.INK,
+                arrowprops=dict(arrowstyle="-", linewidth=0.55, color=fs.INK,
+                                shrinkB=2))
+    ax.annotate("та же граница при пересмотре", xy=(0.437, 1.372),
+                xytext=(0.78, 1.17), fontsize=fs.FONT_ANNOT,
+                ha="left", va="center", color=fs.INK,
+                arrowprops=dict(arrowstyle="-", linewidth=0.55, color=fs.INK,
+                                shrinkB=2))
+    ax.annotate("правее предела система не подходит к границе срыва\n"
+                "ни в одном из двух сценариев, вследствие чего\n"
+                "пересмотр режима не меняет",
+                xy=(0.80, 0.96), fontsize=fs.FONT_ANNOT, ha="left",
+                va="center", color=fs.INK)
+
+    ax.set_xlabel("Прочность союзных гарантий, доля от наблюдаемого уровня")
+    ax.set_ylabel("Острота угрожающей среды,\nдоля от наблюдаемого уровня")
+    ax.set_xlim(TRUST.min(), TRUST.max())
+    ax.set_ylim(THREAT.min(), THREAT.max())
+    xt, yt = np.arange(0.4, 1.7, 0.2), np.arange(0.8, 1.9, 0.2)
+    ax.set_xticks(xt); ax.set_yticks(yt)
+    ax.set_xticklabels([fs.ru(v, 1) for v in xt])
+    ax.set_yticklabels([fs.ru(v, 1) for v in yt])
+
+    handles = [
+        Patch(facecolor=fs.FILL_S1, edgecolor=fs.INK, linewidth=0.6,
+              label="устойчивый баланс"),
+        Patch(facecolor=fs.FILL_S2, edgecolor=fs.INK, linewidth=0.6,
+              label="холодная конфронтация"),
+        Patch(facecolor=fs.FILL_S3, edgecolor=fs.INK, linewidth=0.6,
+              label="каскадная дестабилизация"),
+        Patch(facecolor="white", edgecolor=fs.INK, linewidth=0.6,
+              hatch="////", label="полоса, где пересмотр решает"),
+        Line2D([0], [0], **fs.THRESHOLD_LOW,
+               label="порог холодной конфронтации"),
+        Line2D([0], [0], **fs.AUX, label="предел достижимости"),
+    ]
+    fs.legend(ax, below=True, ncol=3, handles=handles)
+    fs.frame(ax, grid=False)
+    fs.save(fig, name)
+    return rep
+
+
 def main() -> None:
+    fs.setup()
     if CACHE.exists():
         data = json.loads(CACHE.read_text(encoding="utf-8"))
         print("решётка взята из сохранённой")
@@ -83,68 +205,18 @@ def main() -> None:
 
     keep = np.array(data["keep"])
     rev = np.array(data["rev"])
-    s12, s23 = data["s12"], data["s23"]
-    diff = rev - keep
+    rep = draw_map(keep, rev, data["s12"], data["s23"])
 
-    fig, ax = plt.subplots(figsize=(7.4, 5.2), dpi=200)
-
-    ax.contourf(TRUST, THREAT, keep, levels=[0.0, s12, s23, 1.0],
-                colors=["#f7f7f7", "#e2e2e2", "#bdbdbd"])
-
-    # полоса между двумя изолиниями порога каскада
-    ax.contourf(TRUST, THREAT, np.where((keep < s23) & (rev >= s23), 1.0, 0.0),
-                levels=[0.5, 1.5], colors=["none"], hatches=["/////"])
-
-    ax.contour(TRUST, THREAT, keep, levels=[s23], colors="0.1",
-               linewidths=1.8)
-    ax.contour(TRUST, THREAT, rev, levels=[s23], colors="0.1",
-               linewidths=1.2, linestyles="dashed")
-    ax.contour(TRUST, THREAT, keep, levels=[s12], colors="0.45",
-               linewidths=1.0, linestyles="dotted")
-
-    ax.annotate("порог каскада при сохранении", xy=(0.545, 1.66),
-                xytext=(0.92, 1.62), fontsize=8.5, ha="left", va="center",
-                arrowprops=dict(arrowstyle="->", linewidth=0.8, color="0.25"))
-    ax.annotate("тот же порог при пересмотре", xy=(0.62, 1.60),
-                xytext=(0.92, 1.34), fontsize=8.5, ha="left", va="center",
-                arrowprops=dict(arrowstyle="->", linewidth=0.8, color="0.25"))
-    ax.annotate("при прочной гарантии пересмотр\nне меняет режима ни при какой\nостроте среды", xy=(1.30, 1.10),
-                fontsize=8.5, ha="center", va="center", color="0.3")
-
-    ax.set_xlabel("Прочность союзных гарантий, доля от наблюдаемого уровня")
-    ax.set_ylabel("Острота угрожающей среды, доля от наблюдаемого уровня")
-    ax.set_xlim(TRUST.min(), TRUST.max())
-    ax.set_ylim(THREAT.min(), THREAT.max())
-    ax.set_xticks(np.arange(0.4, 1.7, 0.2))
-    ax.set_yticks(np.arange(0.8, 1.9, 0.2))
-    ax.set_xticklabels([f"{v:.1f}".replace(".", ",")
-                        for v in np.arange(0.4, 1.7, 0.2)])
-    ax.set_yticklabels([f"{v:.1f}".replace(".", ",")
-                        for v in np.arange(0.8, 1.9, 0.2)])
-    ax.grid(True, linestyle=":", linewidth=0.4, color="0.65")
-    ax.set_axisbelow(True)
-
-    handles = [
-        Patch(facecolor="#f7f7f7", edgecolor="0.5", label="Устойчивый баланс"),
-        Patch(facecolor="#e2e2e2", edgecolor="0.5", label="Холодная конфронтация"),
-        Patch(facecolor="#bdbdbd", edgecolor="0.5", label="Каскадная дестабилизация"),
-        Patch(facecolor="white", edgecolor="0.1", hatch="/////",
-              label="Полоса, где пересмотр решает"),
-    ]
-    ax.legend(handles=handles, loc="lower left", fontsize=8,
-              frameon=True, edgecolor="0.5", framealpha=0.95)
-    for side in ("top", "right"):
-        ax.spines[side].set_visible(False)
-    fig.tight_layout()
-    fig.savefig("figure_map.png", bbox_inches="tight")
-    fig.savefig("figure_map.svg", bbox_inches="tight")
-
-    band = np.where((keep < s23) & (rev >= s23), 1.0, 0.0)
-    n = int(band.sum())
-    print(f"\nразность от {diff.min():.5f} до {diff.max():.5f}, "
-          f"знак положителен всюду: {bool((diff > 0).all())}")
-    print(f"клеток, где пересмотр переводит через порог: {n} из {band.size}")
-    print("записано figure_map.png и figure_map.svg")
+    print()
+    print("величины для примечания к рисунку")
+    print(f"  разность от {fs.ru(rep['diff_min'], 4)} "
+          f"до {fs.ru(rep['diff_max'], 4)}")
+    print(f"  знак разности положителен во всех узлах: {rep['sign_stable']}")
+    if rep["width_min"] is not None:
+        print(f"  сдвиг границы от {fs.ru(rep['width_min'], 3)} "
+              f"до {fs.ru(rep['width_max'], 3)} в единицах остроты среды")
+        print(f"  граница достигается при прочности гарантий "
+              f"до {fs.ru(rep['trust_last'], 2)} включительно")
 
 
 if __name__ == "__main__":
