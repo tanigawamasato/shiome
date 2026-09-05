@@ -1,13 +1,17 @@
 """
 Построение вспомогательных рисунков.
 
-Три изображения, нужных и разделу 2.3, и изложению для незнакомой аудитории.
-
     Ступени нормативной эрозии Японии с указанием породившего акта.
     Траектория системного напряжения с порогами фазовых режимов.
-    Устойчивость сценарной разности к выбору неопределяемых величин.
+    Устойчивость сценарной разности по всей посчитанной области.
+    Исход проверки на гистерезис.
 
-Величины берутся из самой модели.
+Величины берутся из самой модели. Оформление задаётся общим образцом и
+здесь не переопределяется.
+
+Словесные выводы вынесены в поле, свободное от линий. Поле создаётся
+запасом по вертикали, отчего текст ни при каких данных не ложится на
+содержание.
 
 Запуск из корня хранилища.
 
@@ -15,196 +19,249 @@
 """
 from __future__ import annotations
 
-import matplotlib
-matplotlib.use("Agg")
+import json
+from pathlib import Path
+
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib import rcParams
 
-from engine.influence import build_influence
-from engine.markov import MARKOV
-from engine.measurement.inputs import build_inputs
-from engine.measurement.loaders import load_agents, load_observations
-from engine.simulator import DynamicsParams, ObservedErosion, Simulator
-from engine.synthesis import phase_thresholds
+import figstyle as fs
 
 YEARS = range(2001, 2026)
 CUTOFF = 2019
 
-rcParams["font.family"] = "DejaVu Sans"
-rcParams["font.size"] = 9
-rcParams["axes.linewidth"] = 0.8
-
 ACTS = {
-    2008: "Основной закон\nо космосе",
-    2013: "Совет безопасности,\nзакон о тайнах",
+    2008: "основной закон\nо космосе",
+    2013: "совет безопасности,\nзакон о тайнах",
     2014: "переосмысление права\nна коллективную самооборону",
     2015: "законы\nо безопасности",
     2022: "три стратегических\nдокумента",
     2025: "закон об активной\nкиберзащите",
 }
 
+# смещения выносок в пунктах, подобраны так, чтобы подписи не пересекались
+# между собой и не ложились на ступени
+ACT_OFFSETS = {
+    2008: (-4, 34),
+    2013: (-62, 40),
+    2014: (74, -30),
+    2015: (58, 14),
+    2022: (-74, 40),
+    2025: (-52, 70),
+}
 
-def ru(v: float, n: int = 2) -> str:
-    return f"{v:.{n}f}".replace(".", ",")
+ru = fs.ru
 
 
-def fig_erosion(inputs) -> None:
+# --- построение по готовым величинам --------------------------------------
+
+def draw_erosion(years, values, name="figure_erosion") -> None:
+    fig, ax = plt.subplots(figsize=(fs.WIDTH, 4.1))
+
+    ax.step(years, values, where="post", **fs.KEEP)
+    lookup = dict(zip(years, values))
+    for y, text in ACTS.items():
+        if y not in lookup:
+            continue
+        ax.plot([y], [lookup[y]], marker="o", linestyle="none", color=fs.INK,
+                markersize=4.0, markerfacecolor="white", markeredgewidth=1.0)
+        ax.annotate(text, xy=(y, lookup[y]), xytext=ACT_OFFSETS[y],
+                    textcoords="offset points", fontsize=fs.FONT_ANNOT,
+                    ha="center", va="center", color=fs.INK,
+                    arrowprops=dict(arrowstyle="-", linewidth=0.55,
+                                    color=fs.INK, shrinkB=4))
+
+    top = max(values) * 2.05          # запас под поле словесного вывода
+    ax.set_xlim(2000.4, 2025.8)
+    ax.set_ylim(0.0, top)
+    ax.set_xticks(range(2001, 2026, 3))
+    yt = np.arange(0, top, 0.1)
+    ax.set_yticks(yt)
+    ax.set_yticklabels([ru(t, 1) for t in yt])
+    ax.set_xlabel("Год")
+    ax.set_ylabel("Доля случаев, выведенных\nиз-под действия нормы")
+    fs.note(ax, "норма не слабеет постепенно, а стоит неизменной,\n"
+                "пока очередное решение не выводит из-под неё отдельный\n"
+                "случай, после чего снова стоит",
+            xy=(0.02, 0.985))
+    fs.frame(ax)
+    fs.save(fig, name)
+
+
+def draw_tension(years, full, blind, s12, s23, name="figure_tension") -> None:
+    fig, ax = plt.subplots(figsize=(fs.WIDTH, 4.3))
+    ys = list(years)
+    k = ys.index(CUTOFF)
+    lo, hi = 0.10, 0.80
+
+    ax.axhspan(lo, s12, facecolor=fs.FILL_S1)
+    ax.axhspan(s12, s23, facecolor=fs.FILL_S2)
+    ax.axhspan(s23, hi, facecolor=fs.FILL_S3)
+    ax.axhline(s12, **fs.THRESHOLD_LOW)
+    ax.axhline(s23, **fs.THRESHOLD)
+
+    # отложенный отрезок обозначен рамкой, а не штриховкой поверх содержания
+    ax.plot([CUTOFF, CUTOFF], [lo, hi], **fs.AUX)
+    ax.annotate("", xy=(CUTOFF, lo + 0.012), xytext=(max(ys), lo + 0.012),
+                arrowprops=dict(arrowstyle="<->", linewidth=0.7, color=fs.INK))
+    ax.annotate("отложенный отрезок,\nне показанный модели",
+                xy=((CUTOFF + max(ys)) / 2, lo + 0.024), fontsize=fs.FONT_ANNOT,
+                ha="center", va="bottom", color=fs.INK)
+    ax.annotate("отсечка наблюдений", xy=(CUTOFF - 0.3, s12 + 0.012),
+                rotation=90, fontsize=fs.FONT_ANNOT, ha="right", va="bottom",
+                color=fs.INK)
+
+    anchor = full[k]
+    ax.plot([CUTOFF, max(ys)], [anchor, anchor], **fs.AUX,
+            label="удержание значения отсечки")
+    ax.plot(ys, full, **fs.KEEP, label="прогон при наблюдениях")
+    ax.plot(ys[k:], blind[k:], **fs.REVISE,
+            label="прогон без наблюдений после отсечки")
+
+    ax.annotate("порог каскадной дестабилизации", xy=(2001.6, s23 + 0.008),
+                fontsize=fs.FONT_ANNOT, ha="left", va="bottom", color=fs.INK)
+    ax.annotate("порог холодной конфронтации", xy=(2001.6, s12 + 0.008),
+                fontsize=fs.FONT_ANNOT, ha="left", va="bottom", color=fs.INK)
+
+    ax.set_xlim(2001, 2025)
+    ax.set_ylim(lo, hi)
+    ax.set_xticks(range(2001, 2026, 3))
+    yt = np.arange(0.1, 0.81, 0.1)
+    ax.set_yticks(yt)
+    ax.set_yticklabels([ru(t, 1) for t in yt])
+    ax.set_xlabel("Год")
+    ax.set_ylabel("Системное напряжение")
+    fs.note(ax, "прогон без наблюдений уходит вверх, тогда как действительная\n"
+                "траектория остаётся в прежних пределах",
+            xy=(0.02, 0.985))
+    fs.legend(ax, below=True, ncol=3)
+    fs.frame(ax)
+    fs.save(fig, name)
+
+
+def draw_stability(keep, rev, name="figure_stability") -> None:
+    """
+    Устойчивость сравнительного суждения по всей посчитанной области.
+
+    Прежняя редакция строилась на переборе трёх величин, задающих общий
+    уровень напряжения. Величины эти входят в оба сопоставляемых прогона и
+    при вычитании сокращаются, отчего совпадение полученных разностей
+    свидетельствовало о свойстве самого вычитания, а не об устойчивости
+    вывода. Настоящая редакция строится по всей решётке.
+    """
+    diff = np.sort((np.asarray(rev) - np.asarray(keep)).ravel())
+    fig, ax = plt.subplots(figsize=(fs.WIDTH, 4.1))
+
+    x = np.arange(len(diff))
+    ax.bar(x, diff, facecolor=fs.FILL_S2, edgecolor="none", width=1.0,
+           zorder=2)
+    ax.plot(x, diff, color=fs.INK, linewidth=0.9, zorder=3)
+    ax.axhline(0, color=fs.INK, linewidth=1.2, zorder=4)
+
+    top = float(diff.max()) * 1.85
+    ax.annotate("нулевая черта", xy=(len(diff) * 0.5, 0), xytext=(0, -14),
+                textcoords="offset points", ha="center",
+                fontsize=fs.FONT_ANNOT, color=fs.INK)
+
+    ax.set_xlim(-1, len(diff))
+    ax.set_ylim(-top * 0.16, top)
+    ax.set_xticks([])
+    yt = np.arange(0, top, 0.005)
+    ax.set_yticks(yt)
+    ax.set_yticklabels([ru(t, 3) for t in yt])
+    ax.set_xlabel("Узлы посчитанной области, упорядоченные по величине разности")
+    ax.set_ylabel("Насколько пересмотр повышает\nнапряжение против сохранения")
+    fs.note(ax, "знак разности не меняется ни в одном узле посчитанной области,\n"
+                "вследствие чего направление действия пересмотра определяется\n"
+                "данными, а не выбором неизвестных величин",
+            xy=(0.02, 0.985))
+    fs.frame(ax)
+    fs.save(fig, name)
+    print(f"    узлов {len(diff)}, знак положителен всюду: "
+          f"{bool((diff > 0).all())}")
+
+
+def draw_hysteresis(up, down, s23, name="figure_hysteresis") -> None:
+    """
+    Исход проверки на гистерезис.
+
+    Проверка объявлена прежде расчёта вместе с условием непрохождения.
+    Острота угрожающей среды повышалась малыми равными шагами до срыва
+    системы в режим каскадной дестабилизации, после чего теми же шагами
+    понижалась обратно, причём состояние передавалось от шага к шагу.
+    Совпадение дорог означает, что система пороговая и прошлое на её
+    поведение не влияет.
+    """
+    up = np.asarray(up, dtype=float)
+    down = np.asarray(down, dtype=float)
+    fig, ax = plt.subplots(figsize=(fs.WIDTH, 4.3))
+
+    ax.axhline(s23, **fs.THRESHOLD)
+    ax.plot(up[:, 0], up[:, 1], **fs.KEEP, label="повышение остроты")
+    ax.plot(down[:, 0], down[:, 1], **fs.REVISE, label="понижение остроты")
+
+    lo = float(min(up[:, 1].min(), down[:, 1].min()))
+    hi = float(max(up[:, 1].max(), down[:, 1].max()))
+    span = hi - lo
+    ax.annotate("граница срыва\nв каскадную дестабилизацию",
+                xy=(up[0, 0] + span * 0.08, s23 + span * 0.06),
+                fontsize=fs.FONT_ANNOT, ha="left", va="bottom", color=fs.INK)
+
+    ax.set_xlim(up[:, 0].min(), up[:, 0].max())
+    ax.set_ylim(lo - span * 0.10, hi + span * 0.62)
+    ax.set_xlabel("Острота угрожающей среды относительно наблюдаемого уровня")
+    ax.set_ylabel("Системное напряжение")
+    xt = np.arange(1.35, 1.76, 0.05)
+    ax.set_xticks(xt)
+    ax.set_xticklabels([ru(t) for t in xt])
+    yt = np.arange(0.64, 0.72, 0.01)
+    ax.set_yticks(yt)
+    ax.set_yticklabels([ru(t) for t in yt])
+    fs.note(ax, "проверка объявлена прежде расчёта вместе с условием\n"
+                "непрохождения. Дороги совпадают, петля не образуется,\n"
+                "система возвращается там же, где сорвалась",
+            xy=(0.02, 0.985))
+    fs.legend(ax, loc="lower right")
+    fs.frame(ax)
+    fs.save(fig, name)
+
+
+# --- обращения к вычислительному ядру -------------------------------------
+
+def main() -> None:
+    from engine.influence import build_influence
+    from engine.markov import MARKOV
+    from engine.measurement.inputs import build_inputs
+    from engine.measurement.loaders import load_agents, load_observations
+    from engine.simulator import ObservedErosion, Simulator
+    from engine.synthesis import phase_thresholds
+
+    fs.setup()
+
+    agents = load_agents("data/agents.csv")
+    obs = load_observations("data/observations.csv", agents)
+    inputs = build_inputs(agents, obs, YEARS)
+    influence = build_influence(agents, obs, "data/relations.csv")
+
     e = inputs.erosion["jpn"]
     ys = sorted(e)
-    v = [e[y] for y in ys]
+    draw_erosion(ys, [e[y] for y in ys])
 
-    fig, ax = plt.subplots(figsize=(7.4, 3.8), dpi=200)
-    ax.step(ys, v, where="post", color="0.15", linewidth=1.8)
-    ax.fill_between(ys, 0, v, step="post", color="0.15", alpha=0.07)
-
-    off = {2008: (-30, 34), 2013: (-70, 30), 2014: (-16, -46),
-           2015: (52, -8), 2022: (-56, 34), 2025: (-30, 30)}
-    for y, name in ACTS.items():
-        if y not in e:
-            continue
-        ax.plot([y], [e[y]], "o", color="0.15", markersize=4.5,
-                markerfacecolor="white", markeredgewidth=1.2)
-        dx, dy = off[y]
-        ax.annotate(name, xy=(y, e[y]), xytext=(dx, dy),
-                    textcoords="offset points", fontsize=7.6, ha="center",
-                    color="0.25",
-                    arrowprops=dict(arrowstyle="-", linewidth=0.7,
-                                    color="0.5", shrinkB=3))
-
-    ax.set_xlim(2000.4, 2025.6)
-    ax.set_ylim(-0.06, 0.60)
-    ax.set_xticks(range(2001, 2026, 3))
-    ax.set_yticks(np.arange(0, 0.51, 0.1))
-    ax.set_yticklabels([ru(x, 1) for x in np.arange(0, 0.51, 0.1)])
-    ax.set_xlabel("Год")
-    ax.set_ylabel("Нормативная эрозия")
-    ax.grid(True, linestyle=":", linewidth=0.4, color="0.75")
-    ax.set_axisbelow(True)
-    for s in ("top", "right"):
-        ax.spines[s].set_visible(False)
-    fig.tight_layout()
-    fig.savefig("figure_erosion.png", bbox_inches="tight")
-    fig.savefig("figure_erosion.svg", bbox_inches="tight")
-    print("  записано figure_erosion")
-
-
-def fig_tension(agents, inputs, influence) -> None:
     sim = Simulator(agents, influence)
     full = sim.run(YEARS, inputs.initial, ObservedErosion(inputs),
                    inputs.incident_at, inputs.typical)
     blind = sim.run(YEARS, inputs.initial, ObservedErosion(inputs),
                     inputs.incident_at, inputs.typical, cutoff=CUTOFF)
     th = phase_thresholds(MARKOV)
-    ys = list(full.years)
-    k = ys.index(CUTOFF)
+    draw_tension(list(full.years), list(full.tension), list(blind.tension),
+                 th["S1->S2"], th["S2->S3"])
 
-    fig, ax = plt.subplots(figsize=(7.4, 4.0), dpi=200)
-    ax.axhspan(0, th["S1->S2"], color="0.96")
-    ax.axhspan(th["S1->S2"], th["S2->S3"], color="0.90")
-    ax.axhspan(th["S2->S3"], 1.0, color="0.80")
-    ax.axhline(th["S1->S2"], color="0.4", linewidth=0.9, linestyle="dotted")
-    ax.axhline(th["S2->S3"], color="0.2", linewidth=1.3)
+    d = json.loads(Path("map_grid.json").read_text(encoding="utf-8"))
+    draw_stability(np.array(d["keep"]), np.array(d["rev"]))
 
-    ax.plot(ys, full.tension, color="0.1", linewidth=1.9,
-            label="при наблюдениях")
-    ax.plot(ys[k:], blind.tension[k:], color="0.35", linewidth=1.4,
-            linestyle="dashed", label="без наблюдений после 2019 года")
-    ax.axvline(CUTOFF, color="0.5", linewidth=0.8, linestyle=(0, (2, 3)))
-    ax.annotate("отсечка наблюдений", xy=(CUTOFF, 0.40),
-                xytext=(CUTOFF - 0.5, 0.40), rotation=90,
-                fontsize=7.6, color="0.4", ha="right", va="bottom")
-
-    ax.annotate("порог каскадной дестабилизации", xy=(2002, th["S2->S3"]),
-                xytext=(2002, th["S2->S3"] + 0.022), fontsize=7.8,
-                color="0.2")
-    ax.annotate("порог холодной конфронтации", xy=(2002, th["S1->S2"]),
-                xytext=(2002, th["S1->S2"] + 0.022), fontsize=7.8,
-                color="0.35")
-
-    ax.set_xlim(2001, 2025)
-    ax.set_ylim(0.15, 0.80)
-    ax.set_xticks(range(2001, 2026, 3))
-    ax.set_yticks(np.arange(0.2, 0.81, 0.1))
-    ax.set_yticklabels([ru(x, 1) for x in np.arange(0.2, 0.81, 0.1)])
-    ax.set_xlabel("Год")
-    ax.set_ylabel("Системное напряжение")
-    ax.legend(loc="lower right", fontsize=8, frameon=True, edgecolor="0.5")
-    ax.grid(True, axis="x", linestyle=":", linewidth=0.4, color="0.75")
-    ax.set_axisbelow(True)
-    for s in ("top", "right"):
-        ax.spines[s].set_visible(False)
-    fig.tight_layout()
-    fig.savefig("figure_tension.png", bbox_inches="tight")
-    fig.savefig("figure_tension.svg", bbox_inches="tight")
-    print("  записано figure_tension")
-
-
-def fig_stability(agents, obs, inputs) -> None:
-    import build_map as bm
-    sets = [("скорость возврата угрозы", [0.30, 0.45, 0.60],
-             lambda v: (dict(rho_threat=v, rho_trust=0.40), 0.10)),
-            ("скорость возврата доверия", [0.25, 0.40, 0.55],
-             lambda v: (dict(rho_threat=0.45, rho_trust=v), 0.10)),
-            ("коэффициент усиления", [0.05, 0.10, 0.15],
-             lambda v: (dict(rho_threat=0.45, rho_trust=0.40), v))]
-    labels, values = [], []
-    for name, vs, mk in sets:
-        for v in vs:
-            dyn, gain = mk(v)
-            infl = build_influence(agents, obs, "data/relations.csv",
-                                   gain=gain)
-            sim = Simulator(agents, infl, dynamics=DynamicsParams(**dyn))
-            keep = sim.run(bm.PROJECTION, inputs.initial,
-                           bm.ScenarioErosion(inputs, False),
-                           inputs.incident_at, inputs.typical)
-            rev = sim.run(bm.PROJECTION, inputs.initial,
-                          bm.ScenarioErosion(inputs, True),
-                          inputs.incident_at, inputs.typical)
-            n = keep.years.index(max(bm.PROJECTION))
-            labels.append(ru(v))
-            values.append(rev.tension[n] - keep.tension[n])
-            print(f"  {name} {v}: {values[-1]:+.5f}")
-
-    fig, ax = plt.subplots(figsize=(7.4, 3.8), dpi=200)
-    x = np.arange(len(values))
-    ax.bar(x, values, color="0.6", edgecolor="0.15", linewidth=0.8, width=0.66)
-    ax.axhline(0, color="0.1", linewidth=1.0)
-    ax.set_xticks(x)
-    ax.set_xticklabels(labels, fontsize=8.5)
-    top = max(values) * 1.55
-    for i, (name, _, _) in enumerate(sets):
-        c = i * 3 + 1
-        ax.annotate(name, xy=(c, top * 0.90), fontsize=8.2, ha="center",
-                    color="0.2")
-        ax.plot([i * 3 - 0.38, i * 3 + 2.38], [top * 0.83] * 2,
-                color="0.45", linewidth=0.8)
-    for xi, v in zip(x, values):
-        ax.annotate(ru(v, 4), xy=(xi, v), xytext=(0, 4),
-                    textcoords="offset points", ha="center", fontsize=7.4,
-                    color="0.25")
-    ax.set_ylabel("Разность напряжения,\nпересмотр минус сохранение")
-    ax.set_ylim(0, top)
-    ax.set_yticks(np.arange(0, 0.026, 0.005))
-    ax.set_yticklabels([ru(v, 3) for v in np.arange(0, 0.026, 0.005)])
-    ax.grid(True, axis="y", linestyle=":", linewidth=0.4, color="0.75")
-    ax.set_axisbelow(True)
-    for sp in ("top", "right"):
-        ax.spines[sp].set_visible(False)
-    fig.tight_layout()
-    fig.savefig("figure_stability.png", bbox_inches="tight")
-    fig.savefig("figure_stability.svg", bbox_inches="tight")
-    print("  записано figure_stability")
-
-
-def main() -> None:
-    agents = load_agents("data/agents.csv")
-    obs = load_observations("data/observations.csv", agents)
-    inputs = build_inputs(agents, obs, YEARS)
-    influence = build_influence(agents, obs, "data/relations.csv")
-    fig_erosion(inputs)
-    fig_tension(agents, inputs, influence)
-    fig_stability(agents, obs, inputs)
+    h = json.loads(Path("hysteresis.json").read_text(encoding="utf-8"))
+    draw_hysteresis([[x[0], x[1]] for x in h["up"]],
+                    [[x[0], x[1]] for x in h["down"]], h["s23"])
 
 
 if __name__ == "__main__":
