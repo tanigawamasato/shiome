@@ -166,8 +166,8 @@ def draw_map(keep, rev, s12, s23, name="figure_map") -> dict:
                 xy=(0.80, 0.96), fontsize=fs.FONT_ANNOT, ha="left",
                 va="center", color=fs.INK)
 
-    ax.set_xlabel("Прочность союзных гарантий, доля от наблюдаемого уровня")
-    ax.set_ylabel("Острота угрожающей среды,\nдоля от наблюдаемого уровня")
+    ax.set_xlabel("Прочность союзных гарантий, доля от уровня 2001-2019 годов")
+    ax.set_ylabel("Острота угрожающей среды,\nдоля от уровня 2001-2019 годов")
     ax.set_xlim(TRUST.min(), TRUST.max())
     ax.set_ylim(THREAT.min(), THREAT.max())
     xt, yt = np.arange(0.4, 1.7, 0.2), np.arange(0.8, 1.9, 0.2)
