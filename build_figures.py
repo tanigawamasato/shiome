@@ -30,13 +30,16 @@ import figstyle as fs
 YEARS = range(2001, 2026)
 CUTOFF = 2019
 
+# при всякой ступени указано, какой из показателей переменной сдвинулся,
+# поскольку снятых запретов пять, а ступеней шесть, и без указания
+# читатель сочтёт расхождение ошибкой
 ACTS = {
-    2008: "основной закон\nо космосе",
-    2013: "совет безопасности,\nзакон о тайнах",
-    2014: "переосмысление права\nна коллективную самооборону",
-    2015: "законы\nо безопасности",
-    2022: "три стратегических\nдокумента",
-    2025: "закон об активной\nкиберзащите",
+    2008: "переопределено\nосвоение космоса",
+    2013: "понижена ступень\nправового потолка",
+    2014: "сняты запреты на коллективную\nсамооборону и экспорт",
+    2015: "приняты внешние\nобязательства",
+    2022: "снят запрет на средства\nпоражения территории",
+    2025: "ослабло несогласие\nаудитории",
 }
 
 # смещения выносок в пунктах, подобраны так, чтобы подписи не пересекались
@@ -169,7 +172,8 @@ def draw_stability(keep, rev, name="figure_stability") -> None:
     yt = np.arange(0, top, 0.005)
     ax.set_yticks(yt)
     ax.set_yticklabels([ru(t, 3) for t in yt])
-    ax.set_xlabel("Узлы посчитанной области, упорядоченные по величине разности")
+    ax.set_xlabel(f"Узлы посчитанной области, {len(diff)} штук, "
+                  "упорядоченные по величине разности")
     ax.set_ylabel("Насколько пересмотр повышает\nнапряжение против сохранения")
     fs.note(ax, "знак разности не меняется ни в одном узле посчитанной области,\n"
                 "вследствие чего направление действия пересмотра определяется\n"
@@ -226,6 +230,54 @@ def draw_hysteresis(up, down, s23, name="figure_hysteresis") -> None:
     fs.save(fig, name)
 
 
+def draw_scenarios(years, keep, revise, back, s23, name="figure_scenarios"):
+    """
+    Три сценария на горизонте прогноза.
+
+    Сохранение нынешнего положения нормы, её пересмотр и встречное движение,
+    при котором Япония понижает нормативную эрозию до уровня, предшествующего
+    переосмыслению права на коллективную самооборону. Прочие условия во всех
+    трёх сценариях тождественны, отчего расхождение траекторий отражает
+    единственное различие между ними.
+    """
+    fig, ax = plt.subplots(figsize=(fs.WIDTH, 4.3))
+    ys = list(years)
+
+    ax.axhline(s23, **fs.THRESHOLD)
+    ax.annotate("граница срыва в каскадную дестабилизацию",
+                xy=(max(ys) - 0.3, s23 - 0.005), fontsize=fs.FONT_ANNOT,
+                ha="right", va="top", color=fs.INK)
+
+    ax.plot(ys, keep, **fs.KEEP, label="сохранение нынешнего положения")
+    ax.plot(ys, revise, **fs.REVISE, label="пересмотр девятой статьи")
+    ax.plot(ys, back, **fs.AUX, label="встречное движение")
+
+    lo = min(min(keep), min(revise), min(back))
+    ax.set_xlim(min(ys), max(ys))
+    ax.set_ylim(lo - 0.012, s23 + 0.014)
+    ax.set_xticks(range(min(ys), max(ys) + 1, 2))
+    yt = np.arange(0.44, s23 + 0.02, 0.04)
+    ax.set_yticks(yt)
+    ax.set_yticklabels([ru(t) for t in yt])
+    ax.set_xlabel("Год")
+    ax.set_ylabel("Системное напряжение")
+    ax.annotate("", xy=(max(ys) - 0.5, back[-1]),
+                xytext=(max(ys) - 0.5, revise[-1]),
+                arrowprops=dict(arrowstyle="<->", linewidth=0.7, color=fs.INK))
+    ax.annotate("расхождение\nтрёх сценариев",
+                xy=(max(ys) - 0.9, (back[-1] + revise[-1]) / 2),
+                xytext=(-6, 26), textcoords="offset points",
+                fontsize=fs.FONT_ANNOT, ha="right", va="center", color=fs.INK)
+    fs.legend(ax, below=True, ncol=3)
+    fs.frame(ax)
+    fig.text(0.5, -0.10,
+             "все три сценария остаются ниже границы срыва, расходясь между "
+             "собою существенно менее,\nчем каждый из них отстоит от этой "
+             "границы",
+             ha="center", va="top", fontsize=fs.FONT_NOTE, color=fs.INK)
+    fs.save(fig, name)
+
+
 # --- обращения к вычислительному ядру -------------------------------------
 
 def main() -> None:
@@ -258,6 +310,19 @@ def main() -> None:
 
     d = json.loads(Path("map_grid.json").read_text(encoding="utf-8"))
     draw_stability(np.array(d["keep"]), np.array(d["rev"]))
+
+    import build_map as bm
+    from test_reversal import ReversalErosion
+    ip = build_inputs(agents, obs, bm.HISTORY)
+    sc = {n: sim.run(bm.PROJECTION, ip.initial, src, ip.incident_at, ip.typical)
+          for n, src in (("keep", bm.ScenarioErosion(ip, False)),
+                         ("rev", bm.ScenarioErosion(ip, True)),
+                         ("back", ReversalErosion(ip, False)))}
+    yr = list(sc["keep"].years)
+    j = yr.index(bm.LAST_OBSERVED)
+    draw_scenarios(yr[j:], list(sc["keep"].tension)[j:],
+                   list(sc["rev"].tension)[j:], list(sc["back"].tension)[j:],
+                   th["S2->S3"])
 
     h = json.loads(Path("hysteresis.json").read_text(encoding="utf-8"))
     draw_hysteresis([[x[0], x[1]] for x in h["up"]],
