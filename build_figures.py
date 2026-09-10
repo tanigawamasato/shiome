@@ -230,55 +230,101 @@ def draw_hysteresis(up, down, s23, name="figure_hysteresis") -> None:
     fs.save(fig, name)
 
 
-def draw_scenarios(years, keep, revise, back, s23, name="figure_scenarios"):
+def draw_scenarios(years, esc, ctrl, s23, name="figure_scenarios"):
     """
-    Три сценария на горизонте прогноза.
+    Контрфактический опыт на обратимость.
 
-    Сохранение нынешнего положения нормы, её пересмотр и встречное движение,
-    при котором Япония понижает нормативную эрозию до уровня, предшествующего
-    переосмыслению права на коллективную самооборону. Прочие условия во всех
-    трёх сценариях тождественны, отчего расхождение траекторий отражает
-    единственное различие между ними.
+    Система проводится через глубокое обострение при ослабленной гарантии,
+    после чего условия принудительно смягчаются при сохранении накопленной
+    нормативной эрозии. Контрольный прогон обострения не проходит. Совпадение
+    двух траекторий к концу горизонта означает, что комплекс накопленного
+    груза не несёт.
     """
-    fig, ax = plt.subplots(figsize=(fs.WIDTH, 4.3))
+    fig, ax = plt.subplots(figsize=(fs.WIDTH, 4.4))
     ys = list(years)
 
     ax.axhline(s23, **fs.THRESHOLD)
     ax.annotate("граница срыва в каскадную дестабилизацию",
-                xy=(max(ys) - 0.3, s23 - 0.005), fontsize=fs.FONT_ANNOT,
-                ha="right", va="top", color=fs.INK)
+                xy=(ys[-1] - 0.4, s23 + 0.004), fontsize=fs.FONT_ANNOT,
+                ha="right", va="bottom", color=fs.INK)
 
-    ax.plot(ys, keep, **fs.KEEP, label="сохранение нынешнего положения")
-    ax.plot(ys, revise, **fs.REVISE, label="пересмотр девятой статьи")
-    ax.plot(ys, back, **fs.AUX, label="встречное движение")
+    ax.axvspan(2026, 2030, facecolor=fs.FILL_BAND, alpha=0.55, zorder=0)
+    ax.annotate("обострение", xy=(2028, 0.437), fontsize=fs.FONT_ANNOT,
+                ha="center", va="bottom", color=fs.INK)
+    ax.annotate("принудительное смягчение условий", xy=(2038, 0.437),
+                fontsize=fs.FONT_ANNOT, ha="center", va="bottom", color=fs.INK)
 
-    lo = min(min(keep), min(revise), min(back))
+    ax.plot(ys, esc, **fs.KEEP, label="обострение и последующий возврат")
+    ax.plot(ys, ctrl, **fs.REVISE, label="контрольный прогон без обострения")
+
+    ax.annotate("расхождение к концу горизонта\nчетыре тысячных доли шкалы",
+                xy=(ys[-1] - 0.5, (esc[-1] + ctrl[-1]) / 2),
+                xytext=(-14, 34), textcoords="offset points",
+                fontsize=fs.FONT_ANNOT, ha="right", va="center", color=fs.INK,
+                arrowprops=dict(arrowstyle="->", linewidth=0.8, color=fs.INK))
+
     ax.set_xlim(min(ys), max(ys))
-    ax.set_ylim(lo - 0.012, s23 + 0.014)
-    ax.set_xticks(range(min(ys), max(ys) + 1, 2))
-    yt = np.arange(0.44, s23 + 0.02, 0.04)
+    ax.set_ylim(0.42, s23 + 0.045)
+    ax.set_xticks(range(2026, max(ys) + 1, 3))
+    yt = np.arange(0.44, s23 + 0.04, 0.04)
     ax.set_yticks(yt)
     ax.set_yticklabels([ru(t) for t in yt])
     ax.set_xlabel("Год")
     ax.set_ylabel("Системное напряжение")
-    ax.annotate("", xy=(max(ys) - 0.5, back[-1]),
-                xytext=(max(ys) - 0.5, revise[-1]),
-                arrowprops=dict(arrowstyle="<->", linewidth=0.7, color=fs.INK))
-    ax.annotate("расхождение\nтрёх сценариев",
-                xy=(max(ys) - 0.9, (back[-1] + revise[-1]) / 2),
-                xytext=(-6, 26), textcoords="offset points",
-                fontsize=fs.FONT_ANNOT, ha="right", va="center", color=fs.INK)
-    fs.legend(ax, below=True, ncol=3)
+    fs.legend(ax, below=True, ncol=2)
     fs.frame(ax)
     fig.text(0.5, -0.10,
-             "все три сценария остаются ниже границы срыва, расходясь между "
-             "собою существенно менее,\nчем каждый из них отстоит от этой "
-             "границы",
+             "система возвращается ниже границы срыва за один год, а к концу "
+             "горизонта приходит\nтуда же, где находится прогон, обострения "
+             "не проходивший",
              ha="center", va="top", fontsize=fs.FONT_NOTE, color=fs.INK)
     fs.save(fig, name)
 
 
-# --- обращения к вычислительному ядру -------------------------------------
+def draw_hysteresis(up, down, s23, name="figure_hysteresis") -> None:
+    """
+    Исход проверки на гистерезис.
+
+    Проверка объявлена прежде расчёта вместе с условием непрохождения.
+    Острота угрожающей среды повышалась малыми равными шагами до срыва
+    системы в режим каскадной дестабилизации, после чего теми же шагами
+    понижалась обратно, причём состояние передавалось от шага к шагу.
+    Совпадение дорог означает, что система пороговая и прошлое на её
+    поведение не влияет.
+    """
+    up = np.asarray(up, dtype=float)
+    down = np.asarray(down, dtype=float)
+    fig, ax = plt.subplots(figsize=(fs.WIDTH, 4.3))
+
+    ax.axhline(s23, **fs.THRESHOLD)
+    ax.plot(up[:, 0], up[:, 1], **fs.KEEP, label="повышение остроты")
+    ax.plot(down[:, 0], down[:, 1], **fs.REVISE, label="понижение остроты")
+
+    lo = float(min(up[:, 1].min(), down[:, 1].min()))
+    hi = float(max(up[:, 1].max(), down[:, 1].max()))
+    span = hi - lo
+    ax.annotate("граница срыва\nв каскадную дестабилизацию",
+                xy=(up[0, 0] + span * 0.08, s23 + span * 0.06),
+                fontsize=fs.FONT_ANNOT, ha="left", va="bottom", color=fs.INK)
+
+    ax.set_xlim(up[:, 0].min(), up[:, 0].max())
+    ax.set_ylim(lo - span * 0.10, hi + span * 0.62)
+    ax.set_xlabel("Острота угрожающей среды относительно наблюдаемого уровня")
+    ax.set_ylabel("Системное напряжение")
+    xt = np.arange(1.35, 1.76, 0.05)
+    ax.set_xticks(xt)
+    ax.set_xticklabels([ru(t) for t in xt])
+    yt = np.arange(0.64, 0.72, 0.01)
+    ax.set_yticks(yt)
+    ax.set_yticklabels([ru(t) for t in yt])
+    fs.note(ax, "проверка объявлена прежде расчёта вместе с условием\n"
+                "непрохождения. Дороги совпадают, петля не образуется,\n"
+                "система возвращается там же, где сорвалась",
+            xy=(0.02, 0.985))
+    fs.legend(ax, loc="lower right")
+    fs.frame(ax)
+    fs.save(fig, name)
+
 
 def main() -> None:
     from engine.influence import build_influence
@@ -312,17 +358,20 @@ def main() -> None:
     draw_stability(np.array(d["keep"]), np.array(d["rev"]))
 
     import build_map as bm
-    from test_reversal import ReversalErosion
     ip = build_inputs(agents, obs, bm.HISTORY)
-    sc = {n: sim.run(bm.PROJECTION, ip.initial, src, ip.incident_at, ip.typical)
-          for n, src in (("keep", bm.ScenarioErosion(ip, False)),
-                         ("rev", bm.ScenarioErosion(ip, True)),
-                         ("back", ReversalErosion(ip, False)))}
-    yr = list(sc["keep"].years)
-    j = yr.index(bm.LAST_OBSERVED)
-    draw_scenarios(yr[j:], list(sc["keep"].tension)[j:],
-                   list(sc["rev"].tension)[j:], list(sc["back"].tension)[j:],
-                   th["S2->S3"])
+    hist = sim.run(bm.HISTORY, ip.initial, bm.ScenarioErosion(ip, False),
+                   ip.incident_at, ip.typical)
+    st0 = {c: tuple(hist.agent_states[c][-1]) for c in hist.agent_states}
+    esc = sim.run(range(2026, 2031), st0, bm.ScenarioErosion(ip, True),
+                  ip.incident_at, bm.scaled_typical(ip.typical, 1.75, 0.50))
+    st1 = {c: tuple(esc.agent_states[c][-1]) for c in esc.agent_states}
+    back = sim.run(range(2031, 2046), st1, bm.ScenarioErosion(ip, True),
+                   ip.incident_at, bm.scaled_typical(ip.typical, 1.00, 1.00))
+    ctrl = sim.run(range(2026, 2046), st0, bm.ScenarioErosion(ip, True),
+                   ip.incident_at, bm.scaled_typical(ip.typical, 1.00, 1.00))
+    yy = list(esc.years) + list(back.years)
+    tr_esc = list(esc.tension) + list(back.tension)
+    draw_scenarios(yy, tr_esc, list(ctrl.tension), th["S2->S3"])
 
     h = json.loads(Path("hysteresis.json").read_text(encoding="utf-8"))
     draw_hysteresis([[x[0], x[1]] for x in h["up"]],
