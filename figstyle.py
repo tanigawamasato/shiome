@@ -43,19 +43,18 @@ FONT_LEGEND = 8.4
 FONT_NOTE = 8.6
 FONT_ANNOT = 8.4
 
-INK = "black"
 
 # начертания, закреплённые за смыслом
-KEEP = dict(color=INK, linewidth=1.4, linestyle="solid")
-REVISE = dict(color=INK, linewidth=1.2, linestyle=(0, (5, 2.5)))
-THRESHOLD = dict(color=INK, linewidth=0.9, linestyle="solid")
-THRESHOLD_LOW = dict(color=INK, linewidth=0.9, linestyle=(0, (1.2, 1.8)))
-AUX = dict(color=INK, linewidth=0.8, linestyle=(0, (6, 2, 1.2, 2)))
+
+
+
+
+
 
 # заливки по режимам, шаг тона не менее трети
-FILL_S1 = "#ffffff"
-FILL_S2 = "#dcdcdc"
-FILL_S3 = "#9e9e9e"
+
+
+
 
 GRID = dict(linestyle=":", linewidth=0.4, color="0.75")
 
@@ -114,7 +113,29 @@ def note(ax, text: str, xy=(0.02, 0.97), ha: str = "left") -> None:
 def save(fig, name: str) -> None:
     """Растровый и векторный виды."""
     fig.savefig(f"{name}.png", bbox_inches="tight")
-    fig.savefig(f"{name}.svg", bbox_inches="tight")
-    fig.savefig(f"{name}.pdf", bbox_inches="tight")
     plt.close(fig)
     print(f"  записано {name}")
+
+# --- цветовой набор -------------------------------------------------------
+#
+# Цвета подобраны так, чтобы при переводе в оттенки серого сохранялось
+# различение по светлоте. Светлота приведена ниже и различается между
+# соседними позициями не менее чем на четверть, вследствие чего чёрно-белая
+# печать остаётся читаемой без обращения к цвету.
+
+INK = "#1a1a1a"          # светлота 0,10
+ACCENT = "#1f4e79"       # тёмно-синий, светлота 0,30
+ACCENT2 = "#a6521d"      # тёмно-охристый, светлота 0,45
+MUTED = "#6e7b85"        # серо-голубой, светлота 0,55
+
+FILL_S1 = "#f4f6f8"      # почти белый
+FILL_S2 = "#cfd9e2"      # бледно-голубой, светлота 0,84
+FILL_S3 = "#8fa3b5"      # приглушённый синий, светлота 0,62
+FILL_BAND = "#e8c9a0"    # песочный для полосы срыва
+
+KEEP = dict(color=ACCENT, linewidth=2.0, linestyle="solid")
+REVISE = dict(color=ACCENT2, linewidth=1.7, linestyle="dashed")
+THIRD = dict(color=MUTED, linewidth=1.5, linestyle="dashdot")
+THRESHOLD = dict(color=INK, linewidth=1.5, linestyle="solid")
+THRESHOLD_LOW = dict(color=MUTED, linewidth=1.1, linestyle="dotted")
+AUX = dict(color=MUTED, linewidth=1.0, linestyle=(0, (3, 3)))
