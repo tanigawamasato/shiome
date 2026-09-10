@@ -123,11 +123,12 @@ def draw_map(keep, rev, s12, s23, name="figure_map") -> dict:
     ax.contourf(trf, thf, kf, levels=[-1.0, s12, s23, 2.0],
                 colors=[fs.FILL_S1, fs.FILL_S2, fs.FILL_S3])
     band = np.where((kf < s23) & (rf >= s23), 1.0, 0.0)
+    ax.contourf(trf, thf, band, levels=[0.5, 1.5], colors=[fs.FILL_BAND])
     ax.contourf(trf, thf, band, levels=[0.5, 1.5], colors="none",
                 hatches=["////"])
-    ax.contour(trf, thf, kf, levels=[s23], colors=fs.INK,
+    ax.contour(trf, thf, kf, levels=[s23], colors=fs.KEEP["color"],
                linewidths=fs.KEEP["linewidth"], linestyles="solid")
-    ax.contour(trf, thf, rf, levels=[s23], colors=fs.INK,
+    ax.contour(trf, thf, rf, levels=[s23], colors=fs.REVISE["color"],
                linewidths=fs.REVISE["linewidth"],
                linestyles=[fs.REVISE["linestyle"]])
     ax.contour(trf, thf, kf, levels=[s12], colors=fs.INK,
@@ -135,6 +136,18 @@ def draw_map(keep, rev, s12, s23, name="figure_map") -> dict:
                linestyles=[fs.THRESHOLD_LOW["linestyle"]])
 
     rep = report(keep, rev, s23)
+
+    # точки нестабильности, вычисленные пересечения границы по столбцам
+    for j, tr in enumerate(TRUST):
+        for arr, fill in ((keep, fs.KEEP["color"]), (rev, "white")):
+            c = _crossing(arr[:, j], THREAT, s23)
+            if c is not None:
+                ax.plot([tr], [c], marker="o", linestyle="none",
+                        markersize=5.0, markerfacecolor=fill,
+                        markeredgecolor=fs.KEEP["color"] if fill != "white"
+                        else fs.REVISE["color"], markeredgewidth=1.2,
+                        zorder=6)
+
 
     # предел, правее которого граница срыва не достигается вовсе
     limit = None
@@ -182,13 +195,19 @@ def draw_map(keep, rev, s12, s23, name="figure_map") -> dict:
               label="холодная конфронтация"),
         Patch(facecolor=fs.FILL_S3, edgecolor=fs.INK, linewidth=0.6,
               label="каскадная дестабилизация"),
-        Patch(facecolor="white", edgecolor=fs.INK, linewidth=0.6,
+        Patch(facecolor=fs.FILL_BAND, edgecolor=fs.INK, linewidth=0.6,
               hatch="////", label="полоса, где пересмотр решает"),
+        Line2D([0], [0], marker="o", linestyle="none", markersize=5.0,
+               markerfacecolor=fs.KEEP["color"], markeredgecolor=fs.KEEP["color"],
+               label="точки нестабильности без пересмотра"),
+        Line2D([0], [0], marker="o", linestyle="none", markersize=5.0,
+               markerfacecolor="white", markeredgecolor=fs.REVISE["color"],
+               label="те же точки при пересмотре"),
         Line2D([0], [0], **fs.THRESHOLD_LOW,
                label="порог холодной конфронтации"),
         Line2D([0], [0], **fs.AUX, label="предел достижимости"),
     ]
-    fs.legend(ax, below=True, ncol=3, handles=handles)
+    fs.legend(ax, below=True, ncol=2, handles=handles)
     fs.frame(ax, grid=False)
     fs.save(fig, name)
     return rep
