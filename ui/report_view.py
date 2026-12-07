@@ -206,7 +206,7 @@ def render_report(traj, title: str, description: str, thresholds: dict,
     html_doc = _to_html(narr, data, fig, lang)
     st.download_button(
         t("report_download", lang), data=html_doc.encode("utf-8"),
-        file_name="fmam_report.html", mime="text/html",
+        file_name="shiome_report.html", mime="text/html",
         use_container_width=False,
     )
     st.caption(t("report_print_hint", lang))
