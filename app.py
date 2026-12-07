@@ -24,7 +24,7 @@ from ui.components import (verdict_banner, kpi, panel_open, panel_close,
                            agent_card, threat_type_badge)
 
 
-st.set_page_config(page_title="Indo-Pacific Security Complex", layout="wide")
+st.set_page_config(page_title="SHIOME · Indo-Pacific Security Complex", layout="wide")
 st.markdown(f"<style>{build_css()}</style>", unsafe_allow_html=True)
 
 SCENARIO_LABELS = {"inertial": "scenario_inertial", "article9": "scenario_article9",
