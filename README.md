@@ -26,6 +26,8 @@ See CITATION.cff or the Zenodo record.
 
 Adil Kairolla (Tanigawa Masato), Ablaikhan University.
 
+Scientific supervisor. Galymzhan Absattarov, Candidate of Political Sciences, Associate Professor, Ablaikhan University.
+
 ## History
 
 Formerly released as FMAM (repository fmam-indo-pacific).
