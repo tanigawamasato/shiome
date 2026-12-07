@@ -1,5 +1,7 @@
 # SHIOME (潮目)
 
+[![DOI](https://zenodo.org/badge/github/1261926933.svg)](https://doi.org/10.5281/zenodo.24927058)
+
 SHIOME is an agent-based model of phase transitions in the Indo-Pacific regional security complex under the revision of Article 9 of the Constitution of Japan. The name refers to 潮目, the line where two ocean currents meet, which in Japanese also denotes a turning point in a balance of forces.
 
 ## Architecture
