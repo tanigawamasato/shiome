@@ -32,4 +32,5 @@ Formerly released as FMAM (repository fmam-indo-pacific).
 
 ## License
 
-GNU General Public License v3.0.
+Copyright (C) 2026 Adil Kairolla.
+Released under the GNU General Public License v3.0.
