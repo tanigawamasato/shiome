@@ -61,7 +61,8 @@ GRID = dict(linestyle=":", linewidth=0.4, color="0.75")
 
 def setup() -> None:
     """Общие свойства начертания."""
-    rcParams["font.family"] = "DejaVu Sans"
+    rcParams["font.family"] = "monospace"
+    rcParams["font.monospace"] = ["Liberation Mono", "DejaVu Sans Mono"]
     rcParams["font.size"] = FONT
     rcParams["axes.linewidth"] = 0.8
     rcParams["axes.edgecolor"] = INK
@@ -110,8 +111,32 @@ def note(ax, text: str, xy=(0.02, 0.97), ha: str = "left") -> None:
                 ha=ha, va="top", color=INK)
 
 
+JP_FONT = "Noto Sans Mono CJK JP"
+
+
+CORNERS = {"br": (0.988, 0.02, "right", "bottom"),
+           "bl": (0.012, 0.02, "left", "bottom"),
+           "tr": (0.988, 0.98, "right", "top"),
+           "tl": (0.012, 0.98, "left", "top")}
+
+
+def credit(ax, corner: str = "br") -> None:
+    """Плашка принадлежности в углу поля изображения."""
+    x, y, ha, va = CORNERS[corner]
+    ax.annotate("筆者作成", xy=(x, y), xycoords="axes fraction",
+                fontsize=7.0, ha=ha, va=va, color=INK,
+                fontname=JP_FONT, zorder=20,
+                bbox=dict(boxstyle="square,pad=0.32", facecolor="white",
+                          edgecolor=INK, linewidth=0.5))
+
+
 def save(fig, name: str) -> None:
     """Растровый и векторный виды."""
+    for ax in fig.axes:
+        if not getattr(ax, "_credited", False):
+            credit(ax)
+            ax._credited = True
+            break
     fig.savefig(f"{name}.png", bbox_inches="tight")
     plt.close(fig)
     print(f"  записано {name}")
