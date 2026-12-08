@@ -82,10 +82,9 @@ def draw_erosion(years, values, name="figure_erosion") -> None:
     ax.set_yticks(yt)
     ax.set_yticklabels([ru(t, 1) for t in yt])
     ax.set_xlabel("Год")
-    ax.set_ylabel("Доля случаев, выведенных\nиз-под действия нормы")
-    fs.note(ax, "норма не слабеет постепенно, а стоит неизменной,\n"
-                "пока очередное решение не выводит из-под неё отдельный\n"
-                "случай, после чего снова стоит",
+    ax.set_ylabel("Доля случаев, выведенных\nиз-под действия статьи 9")
+    fs.note(ax, "Запрет ослабевает рывками: линия годами стоит на месте\n"
+                "и поднимается в год принятия очередного решения",
             xy=(0.02, 0.985))
     fs.frame(ax)
     fs.save(fig, name)
@@ -107,19 +106,19 @@ def draw_tension(years, full, blind, s12, s23, name="figure_tension") -> None:
     ax.plot([CUTOFF, CUTOFF], [lo, hi], **fs.AUX)
     ax.annotate("", xy=(CUTOFF, lo + 0.012), xytext=(max(ys), lo + 0.012),
                 arrowprops=dict(arrowstyle="<->", linewidth=0.7, color=fs.INK))
-    ax.annotate("отложенный отрезок,\nне показанный модели",
+    ax.annotate("годы, скрытые от модели\nради проверки",
                 xy=((CUTOFF + max(ys)) / 2, lo + 0.024), fontsize=fs.FONT_ANNOT,
                 ha="center", va="bottom", color=fs.INK)
-    ax.annotate("отсечка наблюдений", xy=(CUTOFF - 0.3, s12 + 0.012),
+    ax.annotate("здесь данные обрываются", xy=(CUTOFF - 0.3, s12 + 0.012),
                 rotation=90, fontsize=fs.FONT_ANNOT, ha="right", va="bottom",
                 color=fs.INK)
 
     anchor = full[k]
     ax.plot([CUTOFF, max(ys)], [anchor, anchor], **fs.AUX,
-            label="удержание значения отсечки")
-    ax.plot(ys, full, **fs.KEEP, label="прогон при наблюдениях")
+            label="простейший прогноз: всё остаётся как есть")
+    ax.plot(ys, full, **fs.KEEP, label="расчёт при полных данных")
     ax.plot(ys[k:], blind[k:], **fs.REVISE,
-            label="прогон без наблюдений после отсечки")
+            label="расчёт вслепую, после обрыва данных")
 
     ax.annotate("порог каскадной дестабилизации", xy=(2001.6, s23 + 0.008),
                 fontsize=fs.FONT_ANNOT, ha="left", va="bottom", color=fs.INK)
@@ -133,12 +132,14 @@ def draw_tension(years, full, blind, s12, s23, name="figure_tension") -> None:
     ax.set_yticks(yt)
     ax.set_yticklabels([ru(t, 1) for t in yt])
     ax.set_xlabel("Год")
-    ax.set_ylabel("Системное напряжение")
-    fs.note(ax, "прогон без наблюдений уходит вверх, тогда как действительная\n"
-                "траектория остаётся в прежних пределах",
+    ax.set_ylabel("Напряжённость в регионе,\nсводная мера от 0 до 1")
+    fs.note(ax, "Лишённый данных расчёт завышает напряжённость, тогда как\n"
+                "действительный ход событий остаётся в прежних пределах",
             xy=(0.02, 0.985))
     fs.legend(ax, below=True, ncol=3)
     fs.frame(ax)
+    fs.credit(ax, corner="bl")
+    ax._credited = True
     fs.save(fig, name)
 
 
@@ -162,7 +163,7 @@ def draw_stability(keep, rev, name="figure_stability") -> None:
     ax.axhline(0, color=fs.INK, linewidth=1.2, zorder=4)
 
     top = float(diff.max()) * 1.85
-    ax.annotate("нулевая черта", xy=(len(diff) * 0.5, 0), xytext=(0, -14),
+    ax.annotate("ниже этой черты пересмотр снижал бы напряжённость", xy=(len(diff) * 0.5, 0), xytext=(0, -14),
                 textcoords="offset points", ha="center",
                 fontsize=fs.FONT_ANNOT, color=fs.INK)
 
@@ -172,12 +173,12 @@ def draw_stability(keep, rev, name="figure_stability") -> None:
     yt = np.arange(0, top, 0.005)
     ax.set_yticks(yt)
     ax.set_yticklabels([ru(t, 3) for t in yt])
-    ax.set_xlabel(f"Узлы посчитанной области, {len(diff)} штук, "
+    ax.set_xlabel(f"Все {len(diff)} сочетаний внешних условий, "
                   "упорядоченные по величине разности")
-    ax.set_ylabel("Насколько пересмотр повышает\nнапряжение против сохранения")
-    fs.note(ax, "знак разности не меняется ни в одном узле посчитанной области,\n"
-                "вследствие чего направление действия пересмотра определяется\n"
-                "данными, а не выбором неизвестных величин",
+    ax.set_ylabel("Насколько пересмотр статьи 9\nподнимает напряжённость")
+    fs.note(ax, "Разность положительна во всех сочетаниях условий: направление\n"
+                "действия пересмотра задано данными, а не подбором величин,\n"
+                "измерению не поддающихся",
             xy=(0.02, 0.985))
     fs.frame(ax)
     fs.save(fig, name)
@@ -201,29 +202,28 @@ def draw_hysteresis(up, down, s23, name="figure_hysteresis") -> None:
     fig, ax = plt.subplots(figsize=(fs.WIDTH, 4.3))
 
     ax.axhline(s23, **fs.THRESHOLD)
-    ax.plot(up[:, 0], up[:, 1], **fs.KEEP, label="повышение остроты")
-    ax.plot(down[:, 0], down[:, 1], **fs.REVISE, label="понижение остроты")
+    ax.plot(up[:, 0], up[:, 1], **fs.KEEP, label="обстановка обостряется")
+    ax.plot(down[:, 0], down[:, 1], **fs.REVISE, label="обстановка смягчается")
 
     lo = float(min(up[:, 1].min(), down[:, 1].min()))
     hi = float(max(up[:, 1].max(), down[:, 1].max()))
     span = hi - lo
-    ax.annotate("граница срыва\nв каскадную дестабилизацию",
+    ax.annotate("порог, за которым начинается\nцепная дестабилизация",
                 xy=(up[0, 0] + span * 0.08, s23 + span * 0.06),
                 fontsize=fs.FONT_ANNOT, ha="left", va="bottom", color=fs.INK)
 
     ax.set_xlim(up[:, 0].min(), up[:, 0].max())
     ax.set_ylim(lo - span * 0.10, hi + span * 0.62)
-    ax.set_xlabel("Острота угрожающей среды относительно наблюдаемого уровня")
-    ax.set_ylabel("Системное напряжение")
+    ax.set_xlabel("Острота внешней обстановки, где 1,0 равно уровню 2001-2019 годов")
+    ax.set_ylabel("Напряжённость в регионе,\nсводная мера от 0 до 1")
     xt = np.arange(1.35, 1.76, 0.05)
     ax.set_xticks(xt)
     ax.set_xticklabels([ru(t) for t in xt])
     yt = np.arange(0.64, 0.72, 0.01)
     ax.set_yticks(yt)
     ax.set_yticklabels([ru(t) for t in yt])
-    fs.note(ax, "проверка объявлена прежде расчёта вместе с условием\n"
-                "непрохождения. Дороги совпадают, петля не образуется,\n"
-                "система возвращается там же, где сорвалась",
+    fs.note(ax, "Путь вверх и путь вниз совпадают, петли нет: регион\n"
+                "возвращается к прежнему состоянию там же, где его покинул",
             xy=(0.02, 0.985))
     fs.legend(ax, loc="lower right")
     fs.frame(ax)
@@ -244,20 +244,20 @@ def draw_scenarios(years, esc, ctrl, s23, name="figure_scenarios"):
     ys = list(years)
 
     ax.axhline(s23, **fs.THRESHOLD)
-    ax.annotate("граница срыва в каскадную дестабилизацию",
+    ax.annotate("порог цепной дестабилизации",
                 xy=(ys[-1] - 0.4, s23 + 0.004), fontsize=fs.FONT_ANNOT,
                 ha="right", va="bottom", color=fs.INK)
 
     ax.axvspan(2026, 2030, facecolor=fs.FILL_BAND, alpha=0.55, zorder=0)
     ax.annotate("обострение", xy=(2028, 0.437), fontsize=fs.FONT_ANNOT,
                 ha="center", va="bottom", color=fs.INK)
-    ax.annotate("принудительное смягчение условий", xy=(2038, 0.437),
+    ax.annotate("условия возвращены к прежним", xy=(2038, 0.437),
                 fontsize=fs.FONT_ANNOT, ha="center", va="bottom", color=fs.INK)
 
-    ax.plot(ys, esc, **fs.KEEP, label="обострение и последующий возврат")
-    ax.plot(ys, ctrl, **fs.REVISE, label="контрольный прогон без обострения")
+    ax.plot(ys, esc, **fs.KEEP, label="пять лет обострения, затем возврат условий")
+    ax.plot(ys, ctrl, **fs.REVISE, label="для сравнения: обострения не было")
 
-    ax.annotate("расхождение к концу горизонта\nчетыре тысячных доли шкалы",
+    ax.annotate("к концу срока обе линии сходятся:\nразница 4 тысячных доли шкалы",
                 xy=(ys[-1] - 0.5, (esc[-1] + ctrl[-1]) / 2),
                 xytext=(-14, 34), textcoords="offset points",
                 fontsize=fs.FONT_ANNOT, ha="right", va="center", color=fs.INK,
@@ -270,13 +270,13 @@ def draw_scenarios(years, esc, ctrl, s23, name="figure_scenarios"):
     ax.set_yticks(yt)
     ax.set_yticklabels([ru(t) for t in yt])
     ax.set_xlabel("Год")
-    ax.set_ylabel("Системное напряжение")
+    ax.set_ylabel("Напряжённость в регионе,\nсводная мера от 0 до 1")
     fs.legend(ax, below=True, ncol=2)
     fs.frame(ax)
     fig.text(0.5, -0.10,
-             "система возвращается ниже границы срыва за один год, а к концу "
-             "горизонта приходит\nтуда же, где находится прогон, обострения "
-             "не проходивший",
+             "После возврата условий регион опускается ниже порога за один "
+             "год, а к концу срока\nприходит туда же, где оказался бы без "
+             "всякого обострения: след обострения не сохраняется",
              ha="center", va="top", fontsize=fs.FONT_NOTE, color=fs.INK)
     fs.save(fig, name)
 
@@ -297,29 +297,28 @@ def draw_hysteresis(up, down, s23, name="figure_hysteresis") -> None:
     fig, ax = plt.subplots(figsize=(fs.WIDTH, 4.3))
 
     ax.axhline(s23, **fs.THRESHOLD)
-    ax.plot(up[:, 0], up[:, 1], **fs.KEEP, label="повышение остроты")
-    ax.plot(down[:, 0], down[:, 1], **fs.REVISE, label="понижение остроты")
+    ax.plot(up[:, 0], up[:, 1], **fs.KEEP, label="обстановка обостряется")
+    ax.plot(down[:, 0], down[:, 1], **fs.REVISE, label="обстановка смягчается")
 
     lo = float(min(up[:, 1].min(), down[:, 1].min()))
     hi = float(max(up[:, 1].max(), down[:, 1].max()))
     span = hi - lo
-    ax.annotate("граница срыва\nв каскадную дестабилизацию",
+    ax.annotate("порог, за которым начинается\nцепная дестабилизация",
                 xy=(up[0, 0] + span * 0.08, s23 + span * 0.06),
                 fontsize=fs.FONT_ANNOT, ha="left", va="bottom", color=fs.INK)
 
     ax.set_xlim(up[:, 0].min(), up[:, 0].max())
     ax.set_ylim(lo - span * 0.10, hi + span * 0.62)
-    ax.set_xlabel("Острота угрожающей среды относительно наблюдаемого уровня")
-    ax.set_ylabel("Системное напряжение")
+    ax.set_xlabel("Острота внешней обстановки, где 1,0 равно уровню 2001-2019 годов")
+    ax.set_ylabel("Напряжённость в регионе,\nсводная мера от 0 до 1")
     xt = np.arange(1.35, 1.76, 0.05)
     ax.set_xticks(xt)
     ax.set_xticklabels([ru(t) for t in xt])
     yt = np.arange(0.64, 0.72, 0.01)
     ax.set_yticks(yt)
     ax.set_yticklabels([ru(t) for t in yt])
-    fs.note(ax, "проверка объявлена прежде расчёта вместе с условием\n"
-                "непрохождения. Дороги совпадают, петля не образуется,\n"
-                "система возвращается там же, где сорвалась",
+    fs.note(ax, "Путь вверх и путь вниз совпадают, петли нет: регион\n"
+                "возвращается к прежнему состоянию там же, где его покинул",
             xy=(0.02, 0.985))
     fs.legend(ax, loc="lower right")
     fs.frame(ax)
