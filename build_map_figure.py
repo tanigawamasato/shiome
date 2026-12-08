@@ -157,30 +157,30 @@ def draw_map(keep, rev, s12, s23, name="figure_map") -> dict:
             break
     if limit is not None:
         ax.axvline(limit, **fs.AUX)
-        ax.annotate("предел достижимости границы срыва",
+        ax.annotate("дальше вправо срыв недостижим",
                     xy=(limit + 0.02, 1.53),
                     fontsize=fs.FONT_ANNOT, ha="left", va="bottom",
                     color=fs.INK)
 
     # выноски уведены в поле ниже изолиний, содержания не пересекают
-    ax.annotate("граница срыва без пересмотра", xy=(0.404, 1.462),
+    ax.annotate("порог срыва, если статья 9 сохранена", xy=(0.404, 1.462),
                 xytext=(0.78, 1.33), fontsize=fs.FONT_ANNOT,
                 ha="left", va="center", color=fs.INK,
                 arrowprops=dict(arrowstyle="-", linewidth=0.55, color=fs.INK,
                                 shrinkB=2))
-    ax.annotate("та же граница при пересмотре", xy=(0.437, 1.372),
+    ax.annotate("тот же порог, если статья 9 пересмотрена", xy=(0.437, 1.372),
                 xytext=(0.78, 1.17), fontsize=fs.FONT_ANNOT,
                 ha="left", va="center", color=fs.INK,
                 arrowprops=dict(arrowstyle="-", linewidth=0.55, color=fs.INK,
                                 shrinkB=2))
-    ax.annotate("правее предела система не подходит к границе срыва\n"
-                "ни в одном из двух сценариев, вследствие чего\n"
-                "пересмотр режима не меняет",
-                xy=(0.80, 0.96), fontsize=fs.FONT_ANNOT, ha="left",
-                va="center", color=fs.INK)
+    ax.annotate("Полоса между линиями есть единственное место, где пересмотр\n"
+                "статьи 9 меняет исход. Правее штриховой черты срыв недостижим\n"
+                "ни при сохранении статьи, ни при её пересмотре.",
+                xy=(0.363, 1.07), fontsize=fs.FONT_ANNOT, ha="left", va="top",
+                color=fs.INK, linespacing=1.4)
 
-    ax.set_xlabel("Прочность союзных гарантий, доля от уровня 2001-2019 годов")
-    ax.set_ylabel("Острота угрожающей среды,\nдоля от уровня 2001-2019 годов")
+    ax.set_xlabel("Прочность американских союзных гарантий, где 1,0 равно уровню 2001-2019 годов")
+    ax.set_ylabel("Острота внешней обстановки,\nгде 1,0 равно уровню 2001-2019 годов")
     ax.set_xlim(TRUST.min(), TRUST.max())
     ax.set_ylim(THREAT.min(), THREAT.max())
     xt, yt = np.arange(0.4, 1.7, 0.2), np.arange(0.8, 1.9, 0.2)
@@ -196,16 +196,16 @@ def draw_map(keep, rev, s12, s23, name="figure_map") -> dict:
         Patch(facecolor=fs.FILL_S3, edgecolor=fs.INK, linewidth=0.6,
               label="каскадная дестабилизация"),
         Patch(facecolor=fs.FILL_BAND, edgecolor=fs.INK, linewidth=0.6,
-              hatch="////", label="полоса, где пересмотр решает"),
+              hatch="////", label="полоса, где пересмотр меняет исход"),
         Line2D([0], [0], marker="o", linestyle="none", markersize=5.0,
                markerfacecolor=fs.KEEP["color"], markeredgecolor=fs.KEEP["color"],
-               label="точки нестабильности без пересмотра"),
+               label="точки срыва при сохранении статьи 9"),
         Line2D([0], [0], marker="o", linestyle="none", markersize=5.0,
                markerfacecolor="white", markeredgecolor=fs.REVISE["color"],
-               label="те же точки при пересмотре"),
+               label="они же при пересмотре статьи 9"),
         Line2D([0], [0], **fs.THRESHOLD_LOW,
                label="порог холодной конфронтации"),
-        Line2D([0], [0], **fs.AUX, label="предел достижимости"),
+        Line2D([0], [0], **fs.AUX, label="предел, дальше срыв недостижим"),
     ]
     fs.legend(ax, below=True, ncol=2, handles=handles)
     fs.frame(ax, grid=False)
