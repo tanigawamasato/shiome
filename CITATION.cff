@@ -5,15 +5,17 @@ title: "SHIOME, a Fuzzy-Markov Agent Model of phase transitions in the Indo-Paci
 abstract: "SHIOME implements the Fuzzy-Markov Agent Model (FMAM) architecture. Mamdani fuzzy controllers govern ten state agents at the micro level, and a controlled Markov chain over three phase regimes (stable balance, cold confrontation, cascading destabilisation) operates at the macro level, with transition probabilities recomputed from system tension aggregated across agents. The model addresses the Indo-Pacific security complex under the revision of Article 9 of the Constitution of Japan, with an observation window of 2001-2025 and projections from 2026. Formerly released as FMAM."
 authors:
   - family-names: Kairolla
-    given-names: Adil
+    given-names: "Adil B."
     alias: Tanigawa Masato
-    affiliation: Ablaikhan University
+    affiliation: "Kazakh Ablai Khan University of International Relations and World Languages"
     orcid: "https://orcid.org/0009-0002-4143-4799"
 version: 0.9.0
 date-released: 2026-12-07
 license: GPL-3.0-only
+doi: 10.5281/zenodo.24927058
 repository-code: "https://github.com/tanigawamasato/shiome"
 keywords:
+  - SHIOME
   - Fuzzy-Markov Agent Model
   - agent-based modeling
   - fuzzy logic
@@ -22,3 +24,6 @@ keywords:
   - regional security complex
   - Indo-Pacific
   - Article 9
+  - Japan
+  - defence policy
+  - normative erosion
