@@ -16,9 +16,13 @@ SHIOME is built on the Fuzzy-Markov Agent Model (FMAM) architecture.
 
 Ten state agents, observation window 2001–2025, projections from 2026. Incident coding was performed independently by two LLM coders and the author, with agreement measured by weighted Cohen's kappa (data/coders.csv).
 
+## Reproducibility
+
+`map_grid.json` and `map_grid_fine.json` are cached results of the conditions map, not inputs. Scripts reuse a cache when one is present. After any change to `engine/`, delete both files and rerun `build_map_figure.py`, otherwise figures and tables are built from a stale grid. Both caches were recomputed with the current core on 8 December 2026; the thresholds 0.3237 and 0.6763 come from the stationary distribution of the controlled chain and are reported in the files themselves.
+
 ## Status
 
-The computational core (engine/) and the data (data/) are complete. The interactive interface (app.py, ui/) is under development.
+The computational core (engine/) is complete. The interactive interface (app.py, ui/) is under development. The observation table published here covers eleven indicator series; five series held in the working copy (alliance exercises, US-ROK exercises, public affinity, external commitments, audience dissent) are prepared for a later release, so results recomputed from this snapshot differ from those reported in the dissertation.
 
 ## Citation
 
