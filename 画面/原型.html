@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Стенд SHIOME</title>
+<meta name="claude:search" content="Вычислительный стенд модели SHIOME: десять государств Индо-Тихоокеанского региона, 2001–2026 годы и опыт на срок от 1 до 10 лет. Человек задаёт остроту угрозы, прочность гарантий, год пересмотра девятой статьи Конституции Японии и смотрит ход напряжения по годам, схему связей и карту условий. Светлая страница с чёрными линиями и одним красным. Имитационная модель, симулятор, калькулятор сценариев.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=PT+Mono&family=PT+Serif:wght@400;700&display=swap">
+<style>
+/* 伝統和色：地 白練、文字 墨色、差し 真朱、補助 銀鼠・鳥の子色。白黒の印刷でも線種と記号で読める */
+:root{color-scheme:light;--ji:#F3F3F2;--sumi:#27221F;--shu:#8F1D21;--nezu:#91989F;--tori:#E2BE9F}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--ji);color:var(--sumi);font:16px/1.55 "PT Serif",Georgia,serif;overflow-x:clip}
+.band{padding:clamp(24px,3.4vw,52px) max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(26px,3.2vw,38px);line-height:1.1;margin:0 0 6px;font-weight:700;text-wrap:balance}
+h2{font-size:clamp(21px,2.3vw,28px);line-height:1.15;margin:0 0 8px}
+p{margin:0 0 12px;max-width:68ch}
+svg{display:block;width:100%;font-family:"PT Mono","Courier New",monospace}
+.scroll{overflow-x:auto}
+:focus-visible{outline:3px solid var(--shu);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#top{padding-bottom:14px}
+#find{font-size:clamp(17px,1.7vw,21px);line-height:1.4;max-width:78ch;min-height:4.2em}
+#find b{white-space:nowrap}
+#bench{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
+@media(max-width:960px){#bench{grid-template-columns:minmax(0,1fr)}}
+#scrub{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;margin-top:8px}
+#yr{font:20px "PT Mono","Courier New",monospace;min-width:4ch;text-align:right}
+button{font:15px/1.25 "PT Mono","Courier New",monospace;color:var(--sumi);background:var(--ji);border:1.5px solid var(--sumi);border-radius:3px;min-height:44px;padding:8px 12px;cursor:pointer;text-align:left}
+button:hover{background:#fff}
+button[aria-pressed=true],#play{background:var(--sumi);color:var(--ji)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;background:var(--sumi);border-radius:2px}
+input[type=range]::-moz-range-track{height:4px;background:var(--sumi);border-radius:2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-10px;border-radius:50%;background:var(--ji);border:5px solid var(--sumi)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--ji);border:5px solid var(--sumi)}
+</style>
+<section class="band" id="top"><div class="in">
+<h1>Стенд SHIOME: что меняет пересмотр девятой статьи</h1>
+<p id="find" aria-live="polite"></p>
+<div id="bench">
+<div>
+<svg id="line" height="560" role="img" aria-label="Ход напряжения регионального комплекса по годам"></svg>
+<div id="scrub"><button id="play" type="button">▶ По годам</button><input type="range" id="year" min="2001" max="2036" value="2036" aria-label="Год на графике и схеме"><output id="yr" for="year"></output></div>
+</div>
+<style>
+#ctl{background:var(--tori);padding:18px;border-radius:4px}
+#ctl label,#dyn label{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:15px;line-height:1.3}
+#ctl output,#dyn output{font-family:"PT Mono","Courier New",monospace;text-align:right}
+#ctl input,#dyn input[type=range]{grid-column:1/-1}
+#ctl small,#dyn small{grid-column:1/-1;font-size:13.5px;margin-top:-8px;margin-bottom:8px}
+#pre{display:grid;gap:8px;margin-bottom:14px}
+.chk{display:flex!important;align-items:center;gap:10px;min-height:44px}
+.chk input{width:22px;height:22px;accent-color:var(--shu);margin:0}
+@media(max-width:960px) and (min-width:620px){#ctl{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}#pre{grid-column:1/-1;grid-template-columns:1fr 1fr}}
+</style>
+<form id="ctl" onsubmit="return false">
+<div id="pre"></div>
+<label>Острота угрозы<output id="o-th"></output><input type="range" id="th" min="0.7" max="1.85" step="0.01"><small>1,00 — обычный для каждой страны уровень 2001–2019 годов</small></label>
+<label>Прочность гарантий<output id="o-ga"></output><input type="range" id="ga" min="0.35" max="1.65" step="0.01"><small>1,00 — обычное доверие к союзнику за те же годы</small></label>
+<label>Срок опыта<output id="o-n"></output><input type="range" id="n" min="1" max="10" step="1"></label>
+<label>Сколько лет держатся условия<output id="o-hold"></output><input type="range" id="hold" min="1" max="10" step="1"></label>
+<div><label class="chk"><input type="checkbox" id="rev">Пересмотр девятой статьи</label>
+<label>Год пересмотра<output id="o-ry"></output><input type="range" id="ry" min="1" max="10" step="1"></label></div>
+</form>
+</div>
+</div></section>
+
+<style>
+#net{border-top:1.5px solid var(--sumi)}
+#netg{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
+@media(max-width:960px){#netg{grid-template-columns:minmax(0,1fr)}}
+#web g[role=button]{cursor:pointer}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) 4.5ch;gap:3px 10px;margin:0 0 12px;font-size:15px}
+.bar i{grid-column:1/-1;position:relative;height:14px;border:1.5px solid var(--sumi);background:#fff}
+.bar i b{position:absolute;inset:0 auto 0 0;background:var(--sumi)}
+.bar i u{position:absolute;top:-6px;bottom:-6px;width:0;border-left:3px solid var(--shu)}
+.bar span:nth-child(2){font-family:"PT Mono","Courier New",monospace;text-align:right}
+#card h3{font-size:21px;margin:0 0 4px}
+#card h4{font-size:16px;margin:14px 0 8px}
+</style>
+<section class="band" id="net"><div class="in">
+<h2 id="neth">Кто на кого действует</h2>
+<p>Уровень тёмной заливки показывает, насколько остро государство воспринимает угрозу; красная черта отмечает его обычный уровень. Стрелка тем толще, чем сильнее отклонение одного государства от привычного поведения доходит до другого: сплошная прибавляет угрозу, прерывистая убавляет. Нажмите на государство, чтобы оставить только его связи.</p>
+<div id="netg"><svg id="web" height="520" role="group" aria-label="Схема связей десяти государств"></svg><div id="card"></div></div>
+</div></section>
+
+<style>
+#map{background:var(--tori)}
+#mapg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:32px;align-items:start}
+@media(max-width:960px){#mapg{grid-template-columns:minmax(0,1fr)}}
+#cond rect.c{cursor:pointer}
+table{border-collapse:collapse;width:100%;font:15px/1.3 "PT Mono","Courier New",monospace}
+th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--sumi)}
+th{font-weight:400;border-bottom-width:2px;vertical-align:bottom}
+th:first-child,td:first-child{text-align:left}
+tr.on td{background:var(--sumi);color:var(--ji)}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+<section class="band" id="map"><div class="in">
+<h2 id="maph">Карта условий</h2>
+<p id="mapt"></p>
+<div id="mapg"><svg id="cond" height="520" role="group" aria-label="Карта условий: острота угрозы и прочность гарантий"></svg>
+<div><table><thead><tr><th>Год</th><th>Без пере&shy;смотра</th><th>С пере&shy;смотром</th><th>Раз&shy;ность</th></tr></thead><tbody id="rows"></tbody></table>
+<p style="margin-top:14px"><button type="button" id="copy">Скопировать таблицу</button></p></div></div>
+</div></section>
+
+<style>
+#how .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 40px}
+@media(max-width:760px){#how .g{grid-template-columns:minmax(0,1fr)}}
+#how ol{margin:0;padding-left:1.4em}#how li{margin-bottom:10px}
+details{border-top:1.5px solid var(--sumi);margin-top:18px;padding-top:6px}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}
+#dyn{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px 32px}
+</style>
+<section class="band" id="how"><div class="in">
+<h2>Как устроен счёт</h2>
+<div class="g">
+<ol>
+<li>По открытым источникам за 2001–2026 годы у каждого из десяти государств измерены восприятие угрозы, доверие к союзнику и, у четырёх стран с правовым ограничением, нормативная эрозия.</li>
+<li>Каждый год государство по 27 словесным правилам решает, насколько поднять военные расходы, риторику и институциональный сдвиг.</li>
+<li>Решения десяти государств и память о прошлых годах складываются в напряжение комплекса от 0 до 1.</li>
+<li>Отклонение от привычного поведения доходит до соседей и меняет их восприятие в следующем году.</li>
+</ol>
+<div>
+<p>Это вычислительный опыт, а не прогноз. Сам уровень напряжения толкованию не подлежит: сравнивайте варианты между собой и смотрите, по какую сторону границы они оказываются.</p>
+<p id="blind"></p>
+<p>Серая полоса на графике показывает 90 % исходов при ста наборах скоростей, совместимых с наблюдениями.</p>
+</div></div>
+<details><summary>Скорости, с которыми комплекс возвращается к обычному и передаёт напряжение</summary>
+<p>Оценены по наблюдениям 2001–2026 годов. Если их сдвинуть, полоса на графике исчезает: она построена для оценённых значений.</p>
+<div id="dyn"></div><p><button type="button" id="reset">Вернуть оценённые</button></p></details>
+</div></section>
+
+<script>
+/*写し*/
+</script>
+<script>
+{
+const 資 = /*表*/;
+const 模 = new 模型(資), $ = i => document.getElementById(i), 終 = 資.年.at(-1), 初 = 資.年[0];
+const 墨 = "#27221F", 朱 = "#8F1D21", 鼠 = "#91989F", 練 = "#F3F3F2";
+const 数 = (v, 桁 = 2) => (桁 === 2 || 桁 === 3 ? v.toFixed(桁) : String(v)).replace(".", ",").replace("-", "−");
+const 年語 = n => n % 10 === 1 && n !== 11 ? "год" : n % 10 > 1 && n % 10 < 5 && (n < 10 || n > 20) ? "года" : "лет";
+const 局 = ["стабильный баланс", "холодная конфронтация", "каскадная дестабилизация"];
+const 局面 = τ => τ < 資.境界[0] ? 0 : τ < 資.境界[1] ? 1 : 2;
+const 場面 = [
+  ["Нынешние условия", { th: 1, ga: 1, n: 10, hold: 10, rev: true, ry: 2 }],
+  ["Гарантии слабее на треть, угроза в 1,5 раза острее", { th: 1.5, ga: 0.67, n: 10, hold: 10, rev: true, ry: 2 }],
+  ["Гарантии вдвое слабее, угроза почти вдвое острее", { th: 1.85, ga: 0.5, n: 10, hold: 10, rev: true, ry: 2 }],
+  ["Кризис на 3 года, затем обычные условия", { th: 1.85, ga: 0.5, n: 10, hold: 3, rev: true, ry: 2 }]];
+let S = { ...場面[1][1], 母: [...資.母], y: 終 + 10, 国: null };
+let 過, 無, 有, 帯 = null, 群 = null, 図 = {}, 動 = 0, 待 = 0;
+
+const 推定か = () => S.母.every((v, k) => Math.abs(v - 資.母[k]) < 1e-9);
+const 条 = 改 => ({ 年数: S.n, 脅威: k => k < S.hold ? S.th : 1, 保証: k => k < S.hold ? S.ga : 1, 改正の年: 改 ? S.ry : null });
+const 主 = () => S.rev ? 有 : 無;
+const 分位 = (列, q) => { const s = [...列].sort((a, b) => a - b), p = q * (s.length - 1), k = Math.floor(p); return s[k] + (p - k) * ((s[k + 1] ?? s[k]) - s[k]); };
+
+function 計算() {
+  過 = 模.回顧(S.母); 無 = 模.実験(過.始, 条(false), S.母); 有 = 模.実験(過.始, 条(true), S.母); 帯 = null;
+  描く(); clearTimeout(待); 待 = setTimeout(遅い計算, 140);
+}
+function 遅い計算() {
+  if (推定か()) {
+    群 ??= 資.群.map(母 => [母, 模.回顧(母).始]);
+    const 双 = 群.map(([母, 始]) => [模.実験(始, 条(false), 母), 模.実験(始, 条(true), 母)]);
+    const 幅 = f => Array.from({ length: S.n }, (_, k) => { const 列 = 双.map(d => f(d, k)); return [分位(列, .05), 分位(列, .95)]; });
+    帯 = { 無: 幅((d, k) => d[0][k].τ), 有: 幅((d, k) => d[1][k].τ), 差: 幅((d, k) => d[1][k].τ - d[0][k].τ) };
+  }
+  地図計算(); 描く();
+}
+function 地図計算() {
+  const 鍵 = S.母.join() + "/" + S.ry;
+  if (図.鍵 === 鍵) return;
+  const 走 = 改 => 資.軸[0].map(脅 => 資.軸[1].map(保 => 模.実験(過.始, { 年数: 10, 脅威: () => 脅, 保証: () => 保, 改正の年: 改 }, S.母).map(x => x.τ)));
+  図 = { 鍵, 無: 走(null), 有: 走(S.ry) };
+}
+
+// ── 文 ──
+function 文章() {
+  const a = 無.at(-1).τ, b = 有.at(-1).τ, 差 = b - a, 今 = 主().at(-1).τ, 界 = 資.境界[1], 越 = 路 => 路.findIndex(x => x.τ >= 界), ia = 越(無), ib = 越(有), 年 = 終 + S.n;
+  let 文 = `Через ${S.n} ${年語(S.n)}, к ${年} году, при этих условиях напряжение ${S.rev ? "с пересмотром" : "без пересмотра"} составляет <b>${数(今)}</b>: ${局[局面(今)]}, `
+    + (今 < 界 ? `до границы срыва остаётся ${数(界 - 今)}. ` : `граница срыва ${数(界)} превышена. `);
+  文 += S.ry > S.n ? `Год пересмотра лежит за пределами срока, поэтому варианты не различаются. ` : `Пересмотр прибавляет <b>${数(差, 3)}</b>${帯 ? ` (90 % интервал от ${数(帯.差.at(-1)[0], 3)} до ${数(帯.差.at(-1)[1], 3)})` : ""}. `;
+  const 誰 = i => `в ${終 + 1 + i} году`;
+  if (ia < 0 && ib < 0) 文 += "Границу срыва не пересекает ни один вариант.";
+  else if (ia === ib) 文 += `Оба варианта пересекают границу срыва ${誰(ia)}, пересмотр этого срока не меняет.`;
+  else if (ia < 0) 文 += `С пересмотром граница срыва пересекается ${誰(ib)}, без него за этот срок не пересекается.`;
+  else 文 += `С пересмотром граница срыва пересекается ${誰(ib)}, без него ${誰(ia)}.`;
+  $("find").innerHTML = 文;
+}
+
+// ── 年の線 ──
+const 札 = (x, y) => `<g><rect x="${x - 70}" y="${y - 15}" width="70" height="19" fill="${練}" stroke="${墨}"/><text x="${x - 35}" y="${y - 1}" font-size="13" text-anchor="middle" fill="${墨}">筆者作成</text></g>`;
+function 線() {
+  const s = $("line"), w = s.clientWidth, h = w < 560 ? 420 : 560, 左 = 46, 右 = w < 560 ? 70 : 150, 上 = 34, 下 = 34, 末 = 終 + S.n;
+  const X = y => 左 + (y - 初) / (末 - 初) * (w - 左 - 右), lo = .2, hi = .9, Y = v => 上 + (hi - v) / (hi - lo) * (h - 上 - 下);
+  const 道 = (点) => 点.map(([y, v], i) => `${i ? "L" : "M"}${X(y).toFixed(1)} ${Y(v).toFixed(1)}`).join("");
+  const 史 = 過.路.map((x, i) => [資.年[i], x.τ]), 繋 = 路 => [史.at(-1), ...路.map((x, k) => [終 + 1 + k, x.τ])];
+  let g = `<defs><pattern id="hat" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V7" stroke="${鼠}" stroke-width="1.6"/></pattern></defs>`;
+  g += `<rect x="${左}" y="${上}" width="${w - 左 - 右}" height="${Y(資.境界[1]) - 上}" fill="url(#hat)" opacity=".55"/>`;
+  for (const v of 資.境界) g += `<path d="M${左} ${Y(v)}H${w - 右}" stroke="${墨}" stroke-width="1.6"/>`;
+  g += `<text x="4" y="14" font-size="13" fill="${墨}">напряжение комплекса, шкала от 0 до 1</text>`;
+  const 名札 = (y, 文) => { const l = 文.length * 7.9 + 12; return `<rect x="${左 + 6}" y="${y - 15}" width="${l}" height="20" fill="${練}"/><text x="${左 + 12}" y="${y}" font-size="13" fill="${墨}">${文}</text>`; };
+  g += 名札(Y(.86), 局[2]) + 名札(Y(.64), 局[1]) + 名札(Y(.235), 局[0]);
+  for (const v of [.2, .3, .4, .5, .6, .7, .8, .9]) g += `<text x="${左 - 8}" y="${Y(v) + 4}" font-size="13" text-anchor="end" fill="${墨}">${数(v).slice(0, 3)}</text>`;
+  const 刻 = w < 560 ? 10 : 5;
+  for (let y = 初 - 1 + 刻; y <= 末; y += 刻) if (Math.abs(y - 終) > 1 || y === 終) g += `<text x="${X(y)}" y="${h - 12}" font-size="13" text-anchor="middle" fill="${墨}">${y}</text>`;
+  g += `<path d="M${X(終)} ${上}V${h - 下}" stroke="${墨}" stroke-dasharray="2 4"/>${w < 560 ? "" : `<text x="${X(終) - 7}" y="${h - 下 - 8}" font-size="13" text-anchor="end" fill="${墨}">наблюдения</text>`}<text x="${X(終) + 7}" y="${h - 下 - 8}" font-size="13" fill="${墨}">опыт</text>`;
+  if (帯) { const b = S.rev ? 帯.有 : 帯.無, 上線 = [史.at(-1), ...b.map((v, k) => [終 + 1 + k, v[1]])], 下線 = [史.at(-1), ...b.map((v, k) => [終 + 1 + k, v[0]])].reverse(); g += `<path d="${道(上線)}${道(下線).replace("M", "L")}Z" fill="${鼠}" opacity=".38"/>`; }
+  g += `<path d="${道(史)}" fill="none" stroke="${墨}" stroke-width="2.6" stroke-linejoin="round"/>`;
+  g += `<path d="${道(繋(無))}" fill="none" stroke="${墨}" stroke-width="2.2"/>` + 無.map((x, k) => `<circle cx="${X(終 + 1 + k)}" cy="${Y(x.τ)}" r="3.6" fill="${練}" stroke="${墨}" stroke-width="1.8"/>`).join("");
+  if (S.rev) g += `<path d="${道(繋(有))}" fill="none" stroke="${朱}" stroke-width="3" stroke-dasharray="9 5"/>` + 有.map((x, k) => `<rect x="${X(終 + 1 + k) - 3.6}" y="${Y(x.τ) - 3.6}" width="7.2" height="7.2" fill="${朱}"/>`).join("");
+  let ya = Y(無.at(-1).τ) + 5, yb = Y(有.at(-1).τ) - 1; if (S.rev && ya - yb < 34) { const m = (ya + yb) / 2; ya = m + 17; yb = m - 17; }
+  const 端 = (y, 色, 文, v) => `<text x="${w - 右 + 10}" y="${y}" font-size="13" fill="${色}"><tspan font-size="16">${数(v)}</tspan>${w < 560 ? "" : `<tspan x="${w - 右 + 10}" dy="15">${文}</tspan>`}</text>`;
+  g += 端(ya, 墨, "без пересмотра", 無.at(-1).τ) + (S.rev ? 端(yb - 8, 朱, "с пересмотром", 有.at(-1).τ) : "");
+  g += `<path d="M${X(S.y)} ${上}V${h - 下}" stroke="${朱}" stroke-width="1.5"/><path d="M${X(S.y) - 6} ${上 - 10}h12l-6 10z" fill="${朱}"/>` + 札(w - 2, h - 8);
+  s.style.height = h + "px"; s.setAttribute("viewBox", `0 0 ${w} ${h}`); s.innerHTML = g;
+}
+
+// ── 国どうしの結びつき ──
+const 位 = { usa: [.9, .3], chn: [.36, .34], jpn: [.68, .22], kor: [.53, .2], prk: [.4, .07], twn: [.56, .46], phl: [.6, .66], idn: [.4, .84], aus: [.72, .9], ind: [.1, .56] };
+const 今年 = () => S.y <= 終 ? [過.路[S.y - 初], S.y - 初] : [主()[Math.min(S.y - 終, S.n) - 1], 資.年.length - 1];
+function 網() {
+  const s = $("web"), w = s.clientWidth, h = 520, [今, t] = 今年(), W = 模.W[t], 重 = 模.重[t];
+  const P = 資.国.map(c => [34 + 位[c][0] * (w - 68), 34 + 位[c][1] * (h - 84)]), 比 = Math.min(1, w / 560), R = 重.map(v => (13 + 46 * Math.sqrt(v)) * 比);
+  const 押 = 今.行.map((r, i) => r.reduce((a, v, k) => a + (v - 模.平年行動[i][k]) * 資.成分[k], 0));
+  let 線 = [], g = `<defs><marker id="ya" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="11" markerHeight="11" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8Z" fill="${墨}"/></marker></defs>`;
+  W.forEach((行, i) => 行.forEach((v, j) => { const x = v * 押[i]; if (Math.abs(x) > .012 && (S.国 === null || S.国 === i || S.国 === j)) 線.push([Math.abs(x), i, j, x]); }));
+  線.sort((a, b) => b[0] - a[0]);
+  for (const [m, i, j, x] of 線.slice(0, S.国 === null ? 16 : 40)) {
+    const [ax, ay] = P[i], [bx, by] = P[j], d = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / d, uy = (by - ay) / d, 曲 = 14;
+    const x1 = ax + ux * (R[i] + 2) - uy * 5, y1 = ay + uy * (R[i] + 2) + ux * 5, x2 = bx - ux * (R[j] + 5) - uy * 5, y2 = by - uy * (R[j] + 5) + ux * 5;
+    g += `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)}Q${((x1 + x2) / 2 - uy * 曲).toFixed(1)} ${((y1 + y2) / 2 + ux * 曲).toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="${墨}" stroke-width="${(1 + m * 34).toFixed(1)}" ${x < 0 ? 'stroke-dasharray="6 5"' : ""} marker-end="url(#ya)" opacity=".75"/>`;
+  }
+  P.forEach(([x, y], i) => {
+    const r = R[i], 脅 = 今.z[i][0], 平 = 資.平年[i][0], yy = y + r - 2 * r * 脅, ym = y + r - 2 * r * 平, 幅 = Math.sqrt(Math.max(0, r * r - (ym - y) ** 2));
+    const 名 = 資.国名[i] === "Республика Корея" ? "Р. Корея" : 資.国名[i];
+    g += `<g role="button" tabindex="0" data-i="${i}" aria-label="${資.国名[i]}, восприятие угрозы ${数(脅)}"><clipPath id="k${i}"><circle cx="${x}" cy="${y}" r="${r}"/></clipPath><circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><rect x="${x - r}" y="${yy}" width="${2 * r}" height="${2 * r}" fill="${墨}" clip-path="url(#k${i})"/><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${S.国 === i ? 朱 : 墨}" stroke-width="${S.国 === i ? 4 : 2}"/><path d="M${x - 幅} ${ym}H${x + 幅}" stroke="${朱}" stroke-width="3"/><text x="${x}" y="${y + r + 16}" font-size="14" text-anchor="middle" fill="${墨}" stroke="${練}" stroke-width="4" paint-order="stroke">${名}</text></g>`;
+  });
+  s.setAttribute("viewBox", `0 0 ${w} ${h}`); s.innerHTML = g + 札(w - 2, h - 6);
+  $("neth").textContent = `Кто на кого действует: ${S.y} год${S.y > 終 ? S.rev ? ", с пересмотром" : ", без пересмотра" : ""}`;
+  const i = S.国 ?? 資.改正国, 平行 = 模.平年行動[i], 棒 = (名, v, 平) => v === null ? `<div class="bar"><span>${名}</span><span></span><small style="grid-column:1/-1">к этой стране не применяется</small></div>` : `<div class="bar"><span>${名}</span><span>${数(v)}</span><i><b style="width:${v * 100}%"></b><u style="left:${平 * 100}%"></u></i></div>`;
+  const 水 = S.y <= 終 ? 資.観測水準[S.y - 初][i] : null;
+  $("card").innerHTML = `<h3>${資.国名[i]}</h3><p>Вес в комплексе ${Math.round(重[i] * 100)} %. ${S.y > 終 ? "" : 水 === null ? "Уровень враждебности за этот год не установлен." : `Наивысший уровень враждебности за год: ${水} из 4.`}</p><h4>Что государство воспринимает</h4>`
+    + ["Угроза", "Доверие к союзнику", "Нормативная эрозия"].map((名, k) => 棒(名, k && 資.平年[i][k] === null ? null : 今.z[i][k], 資.平年[i][k])).join("")
+    + `<h4>Как отвечает</h4>` + ["Военные расходы", "Риторика", "Институциональный сдвиг"].map((名, k) => 棒(名, 今.行[i][k], 平行[k])).join("");
+}
+
+// ── 条件の地図 ──
+function 地() {
+  if (!図.無) return;
+  const s = $("cond"), w = s.clientWidth, h = Math.min(520, Math.max(360, w * .82)), [脅, 保] = 資.軸, k = S.n - 1, 左 = 58, 下 = 52, 上 = 8, cw = (w - 左 - 4) / 保.length, ch = (h - 上 - 下) / 脅.length;
+  const X = v => 左 + ((v - 保[0]) / (保.at(-1) - 保[0]) * (保.length - 1) + .5) * cw, Y = v => 上 + ((脅.at(-1) - v) / (脅.at(-1) - 脅[0]) * (脅.length - 1) + .5) * ch;
+  let g = "", 字 = "";
+  脅.forEach((a, i) => 保.forEach((b, j) => {
+    const τ = 図[S.rev ? "有" : "無"][i][j][k], 濃 = Math.max(0, Math.min(1, (τ - .28) / .6)), 混 = [243, 243, 242].map((c, q) => Math.round(c + ([39, 34, 31][q] - c) * 濃));
+    g += `<rect class="c" data-a="${a}" data-b="${b}" x="${X(b) - cw / 2}" y="${Y(a) - ch / 2}" width="${cw + .5}" height="${ch + .5}" fill="rgb(${混})"/>`;
+    if (cw > 44) 字 += `<text x="${X(b)}" y="${Y(a) + 5}" font-size="13" text-anchor="middle" fill="${濃 > .5 ? 練 : 墨}" stroke="rgb(${混})" stroke-width="4" paint-order="stroke" pointer-events="none">${数(τ)}</text>`;
+  }));
+  const 越 = 面 => 保.flatMap((b, j) => { for (let i = 0; i < 脅.length - 1; i++) { const p = 面[i][j][k], q = 面[i + 1][j][k], 界 = 資.境界[1]; if (p < 界 && q >= 界) return [[X(b), Y(脅[i] + (界 - p) / (q - p) * (脅[i + 1] - 脅[i]))]]; } return []; });
+  const 引 = (点, 色, 破) => 点.length > 1 ? ["#fff", 色].map((c, q) => `<path d="M${点.map(p => p.map(v => v.toFixed(1)).join(" ")).join("L")}" fill="none" stroke="${c}" stroke-width="${q ? 3 : 7}" ${q && 破 ? 'stroke-dasharray="9 5"' : ""} pointer-events="none"/>`).join("") : "";
+  g += 引(越(図.無), 墨, false) + 引(越(図.有), 朱, true) + 字;
+  保.forEach((b, j) => { if (cw > 40 || j % 2 === 0) g += `<text x="${X(b)}" y="${h - 下 + 18}" font-size="13" text-anchor="middle" fill="${墨}">${数(b)}</text>`; });
+  脅.forEach(a => g += `<text x="${左 - 6}" y="${Y(a) + 4}" font-size="13" text-anchor="end" fill="${墨}">${数(a)}</text>`);
+  g += `<text x="${左}" y="${h - 8}" font-size="14" fill="${墨}">прочность гарантий →</text><text transform="translate(13 ${h - 下}) rotate(-90)" font-size="14" fill="${墨}">острота угрозы →</text>`;
+  g += `<g pointer-events="none"><circle cx="${X(S.ga)}" cy="${Y(S.th)}" r="11" fill="none" stroke="#fff" stroke-width="7"/><circle cx="${X(S.ga)}" cy="${Y(S.th)}" r="11" fill="none" stroke="${朱}" stroke-width="3.5"/></g>` + 札(w - 4, h - 6);
+  s.style.height = h + "px"; s.setAttribute("viewBox", `0 0 ${w} ${h}`); s.innerHTML = g;
+  $("maph").textContent = `Карта условий: где комплекс срывается за ${S.n} ${年語(S.n)}`;
+  const f = (a, b) => 模.実験(過.始, { 年数: S.n, 脅威: () => a, 保証: () => b, 改正の年: S.rev ? S.ry : null }, S.母).at(-1).τ, 押 = (f(S.th + .05, S.ga) - f(S.th - .05, S.ga)), 引力 = (f(S.th, S.ga - .05) - f(S.th, S.ga + .05));
+  $("mapt").innerHTML = `Чем темнее клетка, тем выше напряжение, если условия держатся весь срок. Выше чёрной сплошной линии лежит каскадная дестабилизация без пересмотра, выше красной прерывистой — с пересмотром; ступенька между ними и есть вклад пересмотра. Кружок отмечает выбранные условия, нажатие на клетку переносит его.`
+    + (S.n > 1 && 引力 > 1e-4 ? ` Около кружка рост угрозы на 0,10 возмещается ростом гарантий примерно на <b>${数(押 / 引力 * .1)}</b>.` : "");
+}
+
+function 表示() {
+  $("rows").innerHTML = 無.map((x, k) => `<tr class="${終 + 1 + k === S.y ? "on" : ""}"><td>${終 + 1 + k}</td><td>${数(x.τ, 3)}</td><td>${数(有[k].τ, 3)}</td><td>${数(有[k].τ - x.τ, 3)}</td></tr>`).join("");
+  for (const i of ["th", "ga", "n", "hold", "ry"]) $(i).value = S[i];
+  $("hold").max = S.n; $("rev").checked = S.rev; $("ry").disabled = !S.rev;
+  $("o-th").textContent = 数(S.th); $("o-ga").textContent = 数(S.ga); $("o-n").textContent = `${S.n} ${年語(S.n)}`;
+  $("o-hold").textContent = S.hold >= S.n ? "весь срок" : `${S.hold} ${年語(S.hold)}`; $("o-ry").textContent = 終 + S.ry;
+  $("year").max = 終 + S.n; $("year").value = S.y; $("yr").textContent = S.y;
+  場面.forEach(([, v], i) => $("pre").children[i].setAttribute("aria-pressed", Object.keys(v).every(k => v[k] === S[k])));
+  S.母.forEach((v, k) => { $("m" + k).value = v; $("mo" + k).textContent = 数(v); });
+}
+function 描く() { 文章(); 線(); 網(); 地(); 表示(); }
+
+// ── 操作 ──
+$("pre").innerHTML = 場面.map(([名], i) => `<button type="button" data-p="${i}">${名}</button>`).join("");
+$("dyn").innerHTML = ["Возврат угрозы к обычной за год", "Возврат доверия к обычному за год", "Передача между государствами"].map((名, k) => `<label>${名}<output id="mo${k}"></output><input type="range" id="m${k}" min="0" max="${k === 1 ? .8 : .5}" step="0.01"><small>оценка ${数(資.母[k])}, 90 % интервал от ${数(資.母の幅[k][0])} до ${数(資.母の幅[k][1])}</small></label>`).join("");
+$("blind").textContent = `Проверка на прошлом: если скрыть от модели 2020–2026 годы, она отклоняется на ${数(資.盲検[0], 3)}, а допущение «всё останется как было» на ${数(資.盲検[1], 3)}. Поэтому опыт сравнивает варианты, а не называет будущие значения.`;
+$("pre").onclick = e => { const b = e.target.closest("button"); if (b) { 止める(); S = { ...S, ...場面[b.dataset.p][1] }; S.y = 終 + S.n; 計算(); } };
+for (const i of ["th", "ga", "n", "hold", "ry"]) $(i).oninput = e => { 止める(); const 全 = S.hold >= S.n; S[i] = +e.target.value; if (i === "n") { if (全 || S.hold > S.n) S.hold = S.n; S.y = 終 + S.n; } 計算(); };
+$("rev").onchange = e => { S.rev = e.target.checked; 描く(); };
+$("year").oninput = e => { 止める(); S.y = +e.target.value; 描く(); };
+[0, 1, 2].forEach(k => $("m" + k).oninput = e => { S.母 = S.母.map((v, q) => q === k ? +e.target.value : v); 計算(); });
+$("reset").onclick = () => { S.母 = [...資.母]; 計算(); };
+const 国選 = e => { const g = e.target.closest("g[data-i]"); if (g || e.type === "click") { const i = g ? +g.dataset.i : null; S.国 = S.国 === i ? null : i; 網(); if (g) $("web").querySelector(`g[data-i="${i}"]`)?.focus(); } };
+$("web").onclick = 国選; $("web").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); 国選(e); } };
+$("cond").onclick = e => { const c = e.target.closest("rect.c"); if (c) { 止める(); S.th = +c.dataset.a; S.ga = +c.dataset.b; S.hold = S.n; 計算(); } };
+function 止める() { clearInterval(動); 動 = 0; $("play").textContent = "▶ По годам"; }
+$("play").onclick = () => { if (動) return 止める(); S.y = S.y >= 終 + S.n || S.y < 終 ? 終 : S.y; $("play").textContent = "❚❚ Стоп"; 描く(); 動 = setInterval(() => { if (S.y >= 終 + S.n) return 止める(); S.y++; 描く(); }, 900); };
+$("copy").onclick = async () => {
+  const 文 = "год\tбез пересмотра\tс пересмотром\tразность\n" + 無.map((x, k) => [終 + 1 + k, 数(x.τ, 3), 数(有[k].τ, 3), 数(有[k].τ - x.τ, 3)].join("\t")).join("\n");
+  try { await navigator.clipboard.writeText(文); $("copy").textContent = "Скопировано"; } catch { $("copy").textContent = "Не удалось: выделите таблицу вручную"; }
+  setTimeout(() => $("copy").textContent = "Скопировать таблицу", 1800);
+};
+window.claude?.hot?.snapshot?.(() => S);
+const 始める = d => { if (d?.母) S = { ...S, ...d }; 計算(); };
+window.claude?.hot?.ready ? window.claude.hot.ready(始める) : 始める(window.claude?.hot?.data);
+const 見張り = new ResizeObserver(() => 過 && (線(), 網(), 地())); 見張り.observe($("line")); 見張り.observe($("cond"));
+}
+</script>
+</body>
+</html>

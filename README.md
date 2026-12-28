@@ -1,44 +1,60 @@
-# SHIOME (潮目)
+# SHIOME 1.0
 
-[![DOI](https://zenodo.org/badge/github/1261926933.svg)](https://doi.org/10.5281/zenodo.24927058)
+地域安全保障複合体の計算・模擬実験のための模型と資料。十の国家がそれぞれ27の言葉の規則で判断し、その判断の重なりから複合体の緊張と局面が決まる。適用例はインド太平洋と日本国憲法第9条である。観測は2001年から2026年、実験は1年から10年先まで、一年ごとに出す。
 
-SHIOME is an agent-based model of phase transitions in the Indo-Pacific regional security complex under the revision of Article 9 of the Constitution of Japan. The name refers to 潮目, the line where two ocean currents meet, which in Japanese also denotes a turning point in a balance of forces.
+何年に何が起こるかは予測しない。条件を一つずつ変え、改正ありと改正なしの差、境界までの距離、危機のあとの戻り方を比べる。
 
-## Architecture
+開発は2026年6月7日に始まり、その履歴はすべてこの保管庫に残る。0.9.0 は標識 `v0.9.0` から取り出せる。変更の理由は [修正記録.md](修正記録.md) にある。
 
-SHIOME is built on the Fuzzy-Markov Agent Model (FMAM) architecture.
+## 画面で動かす
 
-- Micro level. Each state agent is governed by a Mamdani fuzzy controller that maps observed indicators to strategic activity.
-- Macro level. A controlled Markov chain over three phase regimes of the security complex (S1 stable balance, S2 cold confrontation, S3 cascading destabilisation). The transition matrix is recomputed at every step as a function of system tension τ aggregated from agent activity.
-- Measurement layer. Indicators are composed from coded events and observations (engine/measurement).
+[画面/shiome.html](画面/shiome.html) を保存してブラウザで開く。計算は頁の中で行われ、何も入れなくてよい（説明はロシア語）。脅威の強さ、保証の強さ、改正の年、年数（1から10）、条件の続く年数を動かすと、年ごとの緊張、国どうしの結びつき、条件の地図がその場で変わる。
 
-## Data
+## 手元で動かす
 
-Ten state agents, observation window 2001–2025, projections from 2026. Incident coding was performed independently by two LLM coders and the author, with agreement measured by weighted Cohen's kappa (data/coders.csv).
+```
+pip install numpy scipy pytest
+python 実行.py              # 結果/ に表を書き出す（約3分）
+python -m pytest            # 検査
+python 道具/資料作成.py      # 原資料/ から 資料/ を作り直す
+python 道具/画面作成.py      # 画面/shiome.html を作り直す
+python 道具/符号化依頼.py 出力先.md   # 独立した符号化者に渡す、水準を伏せた依頼文
+```
 
-## Reproducibility
+必要なのは Python 3.11 以上、numpy、scipy だけ。人が決めた値はすべて [設定.toml](設定.toml) にあり、それぞれに由来を記す。コードに数値の仮定がないことは検査で確かめる。
 
-`map_grid.json` and `map_grid_fine.json` are cached results of the conditions map, not inputs. Scripts reuse a cache when one is present. After any change to `engine/`, delete both files and rerun `build_map_figure.py`, otherwise figures and tables are built from a stale grid. Both caches were recomputed with the current core on 8 December 2026; the thresholds 0.3237 and 0.6763 come from the stationary distribution of the controlled chain and are reported in the files themselves.
+## 模型
 
-## Status
+1. **測る**（`shiome/測定.py`）　観測から三つの入力を作る。脅威の知覚、同盟国への信頼、規範の浸食。国に当てはまらない入力は空のまま渡す。
+2. **判断する**（`shiome/制御.py`）　マムダニ型のファジィ推論が、軍事支出、言説、制度の三つの増分を出す。
+3. **伝わる**（`shiome/影響.py`、`shiome/模擬.py`）　平年の行動からのずれが、関係の段階と国力の積を重みとして、翌年の他国の入力を動かす。
+4. **まとめる**（`shiome/統合.py`）　十の国の行動と過去の記憶から緊張 τ を出し、三つの局面（安定した均衡、冷たい対立、連鎖的不安定化）の確率へ渡す。局面の境界 0.324 と 0.676 は移行の行列の定常分布から導く。
+5. **推定する**（`shiome/動き.py`）　入力が平年へ戻る速さと、伝わる強さを、2001年から2026年の観測から推定する。
+6. **実験する**（`shiome/実験.py`）　過去での検査、121の条件の地図、三つの場面、危機と回復、往復、感度。
 
-The computational core (engine/) is complete. The interactive interface (app.py, ui/) is under development. The observation table published here covers eleven indicator series; five series held in the working copy (alliance exercises, US-ROK exercises, public affinity, external commitments, audience dissent) are prepared for a later release, so results recomputed from this snapshot differ from those reported in the dissertation.
+模型を通さない検査として、制約を動かそうとした41の試行（`試行.py`）、日本の措置の前後での周囲の行動（`応答.py`）、国会での政府発言（`言説.py`）、符号化の一致度（`検証.py`）を並べる。
 
-## Citation
+## 資料
 
-See CITATION.cff or the Zenodo record.
+- 敵対水準 2001–2014年: Militarized Interstate Disputes 5.01 の事案データ（Palmer, McManus ほか, *Conflict Management and Peace Science* 39(4): 470–482, 2022）
+- 敵対水準 2015–2026年: 独自符号化。185件の記録を一件ずつ MID の区分に当て、年の値は最高水準とする。基準は Codebook for the Militarized Interstate Dispute Data, Versions 5.0 and 5.01（2020年11月3日）と Incident Coding Manual（同日）。手引きだけでは決まらない行為は、MID 5.01 の先例に合わせる（`原資料/先例.csv`）
+- 国力: COW National Material Capabilities 7.0（2022年まで、以後は最後の値）
+- 軍事支出、兵器輸入: SIPRI（2025年まで。2026年は2025年の値を置く）
+- 中国への親近感: 内閣府「外交に関する世論調査」
+- 主要な措置への反対: 共同通信、読売新聞、朝日新聞、日本経済新聞、NHK の世論調査
+- 演習: 各国国防当局の公表
+- 尖閣諸島周辺の中国公船: 海上保安庁の月別資料、2012年9月–2026年12月28日
+- 国会発言: 国立国会図書館 国会会議録検索システム 検索用API、13,558発言
 
-## Author
+## 解釈の範囲
 
-Adil Kairolla (Tanigawa Masato), Ablaikhan University.
+- 緊張の値そのものは解釈しない。条件どうしの差と、境界のどちら側にあるかだけを読む。2020年から2026年を隠した検査では、「最後の値が続く」と置いた場合のほうが誤差が小さい。
+- 敵対水準は脅威の知覚に入るので、行動と敵対水準の相関は整合を示すだけである。その年の観測を渡す前の相関を `結果/国ごとの一致.csv` に並べる。
+- 伝わる強さの90%区間は0から0.30で、資料だけでは狭く決まらない。危機のあとに複合体が戻るかどうかはこの値による。
+- 条文改正の場面は、日本の規範の浸食を1に置く。改正で制限がすべて外れるという上限の仮定である。
+- 2015年以降の事案ごとの水準は大規模言語模型が手引きに照らして付け、著者と独立した符号化者による照合は進行中である。2015–2026年の120か国年のうち9か国年は、確かな記録がないため空欄のまま残す（豪州2016、2017、2019–2021年、インドネシア2015、2017、2018、2025年）。
+- 試行の登録簿は網羅を保証しない。不成立の試行は報道に残ったものに限られる。
 
-Scientific supervisor. Galymzhan Absattarov, Candidate of Political Sciences, Associate Professor, Ablaikhan University.
+## ライセンス
 
-## History
-
-Formerly released as FMAM (repository fmam-indo-pacific).
-
-## License
-
-Copyright (C) 2026 Adil Kairolla.
-Released under the GNU General Public License v3.0.
+GPL-3.0-only。著者 谷川正人。版1.0 の設計の見直し、コードの書き直し、事案の符号化には大規模言語模型 Claude（Anthropic）を使った。研究の問い、資料の選択、採否の判断と内容の責任は著者にある。

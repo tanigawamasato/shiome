@@ -1,0 +1,93 @@
+"""国会での政府発言。継続を述べる定型と脅威への言及が、措置の時期に偏るかを測る。
+
+対象は、専守防衛・集団的自衛権・反撃能力・敵基地攻撃・武器輸出三原則・防衛装備移転三原則の
+いずれかを含む発言の全数。継続定型は、これらの語と同じ文の中にある場合だけを数える。
+"""
+from __future__ import annotations
+
+import csv
+from dataclasses import dataclass
+
+import numpy as np
+from scipy.stats import spearmanr
+
+from .設定 import 根, 読む
+from .資料 import 国会列, 資料集
+
+関係領域 = {"集団的自衛", "武器輸出", "打撃力", "海外活動", "番人"}
+
+
+@dataclass(frozen=True)
+class 言説結果:
+    指標: str
+    窓内: float
+    窓外: float
+    差: float
+    p値: float
+    窓内発言: int
+    窓外発言: int
+
+
+def 月次(資: 資料集) -> tuple[np.ndarray, np.ndarray]:
+    """月×列の発言数（会期外は0）と、各月の (年, 月)。"""
+    期 = 読む()["期間"]
+    月 = np.array([(y, m) for y in range(期["開始"], 期["観測終了"] + 1) for m in range(1, 12 + 1)])
+    値 = np.array([資.国会.get((int(y), int(m)), (0,) * len(国会列)) for y, m in 月])
+    return 値, 月
+
+
+def 検定(資: 資料集, 分子: str, 分母: str = "政府発言") -> 言説結果:
+    """措置の月から窓後か月までの発言と、それ以外の発言を比べる。帰無は日取りの巡回ずらし。"""
+    値, 月 = 月次(資)
+    a, n = 値[:, 国会列.index(分子)], 値[:, 国会列.index(分母)]
+    後 = 読む()["言説"]["窓後"]
+    起点 = {(x.日付.year - int(月[0, 0])) * 12 + x.日付.month - 1 for x in 資.試行 if x.成立 and x.領域 in 関係領域}
+    内 = np.zeros(len(n), dtype=bool)
+    for k in 起点:
+        内[k:k + 後 + 1] = True
+
+    def 差(窓: np.ndarray) -> float:
+        return a[窓].sum() / n[窓].sum() - a[~窓].sum() / n[~窓].sum()
+
+    観 = 差(内)
+    帰無 = np.array([差(np.roll(内, s)) for s in range(1, len(n))])
+    p = (1 + (np.abs(帰無) >= abs(観)).sum()) / (1 + len(帰無))
+    return 言説結果(分子, a[内].sum() / n[内].sum(), a[~内].sum() / n[~内].sum(), 観, float(p), int(n[内].sum()), int(n[~内].sum()))
+
+
+def 年別(資: 資料集) -> list[tuple[int, int, float, float]]:
+    """年、政府発言数、継続定型の割合、脅威への言及の割合。"""
+    値, 月 = 月次(資)
+    出 = []
+    for y in np.unique(月[:, 0]):
+        行 = 値[月[:, 0] == y].sum(axis=0)
+        n = 行[国会列.index("政府発言")]
+        出.append((int(y), int(n), 行[国会列.index("政府_継続")] / n, 行[国会列.index("政府_脅威")] / n))
+    return 出
+
+
+def 傾向(資: 資料集) -> list[tuple[str, float, float]]:
+    """年と割合の順位相関。"""
+    年, _, 継, 脅 = zip(*年別(資))
+    return [(名, *map(float, spearmanr(年, x))) for 名, x in (("継続定型", 継), ("脅威", 脅))]
+
+
+def 語別() -> list[tuple[str, int, int, float]]:
+    """語ごとの政府発言数、継続定型を伴う数、その割合（全期間）。"""
+    with (根 / "資料" / "国会_語別.csv").open(encoding="utf-8") as f:
+        行 = list(csv.DictReader(f))
+    出 = []
+    for 語 in dict.fromkeys(r["語"] for r in 行):
+        n = sum(int(r["政府発言"]) for r in 行 if r["語"] == 語)
+        k = sum(int(r["継続定型"]) for r in 行 if r["語"] == 語)
+        出.append((語, n, k, k / n))
+    return 出
+
+
+def 規則の精度() -> dict[str, float]:
+    """継続定型の規則を、標本80件の読解と照らした適合率と見落とし率。"""
+    with (根 / "資料" / "言説標本.csv").open(encoding="utf-8") as f:
+        行 = [(int(r["規則"]), int(r["著者"] or r["模型"])) for r in csv.DictReader(f)]
+    陽 = [読 for 規, 読 in 行 if 規]
+    陰 = [読 for 規, 読 in 行 if not 規]
+    return {"適合率": sum(陽) / len(陽), "見落とし率": sum(陰) / len(陰), "標本": len(行)}
