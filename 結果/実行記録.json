@@ -1,5 +1,5 @@
 {
- "実行番号": "07f178bd7807",
+ "実行番号": "6c5a1c54ca07",
  "版": "1.0.0",
  "Python": "3.13.18",
  "numpy": "2.4.4",
@@ -14,7 +14,7 @@
   "資料/国会_語別.csv": "325d1a6226c3f1ee21a457a2ad4f31e92ad79474e554302f28057168bda54b51",
   "資料/符号化.csv": "a797f935e98f6d138817d707917e312b85a8ee0a67aba8de656992ee6e6d3e41",
   "資料/観測.csv": "5f9091a7d2706f7ccfa76801e2e37d8c0acf4b955b71aa59c2e56559282ca187",
-  "資料/言説標本.csv": "824d4bccd3c941bf57229a14923ba278e0b6512dc4f7c90c37b63117c89fdf92",
+  "資料/言説標本.csv": "b7aff8feb11b8379745fad9a7dd43c05b3efa4e8e3b080aee17b052c01f776f7",
   "資料/試行.csv": "ae508e1856565a33a4462668de9f220efa198466b2e9e071be2d3a3be58401b3",
   "資料/関係.csv": "49f8675e9143fc096f7935d7874c7b60bafe303fae280d6d98c3ccebdb014f73",
   "shiome/__init__.py": "3fff95d87e4ae38b349b1781eb245c9c4178b2f43171c7abca6b37f67dac3e1a",
@@ -28,7 +28,7 @@
   "shiome/模擬.py": "b9b8af0c021f778ada70df752488861da332c9f61ab2dabd22cac9b31241f136",
   "shiome/測定.py": "7ad34e1d953b9026186b1924cd66f416e6f3c39f0e1c611bcf41506bc9624b3b",
   "shiome/統合.py": "af44d0090782222619f98eb4c22bd7c1bc3e8d7b4d0d370f1478912584f311a7",
-  "shiome/言説.py": "f3575db2e9c5e7eaae582645d4016e2ba5b0c663dcca94af1dd5cd40f1df078f",
+  "shiome/言説.py": "d17c1de4b98f631a391ee6cfc29e024f1676779f76762e8a8b4b26a62360d93e",
   "shiome/設定.py": "09a4f93f571215e7aa7dfa24b414050ff17d513343d652a92f1a62671274f763",
   "shiome/試行.py": "d7abb18216bc74414318074b4d93da99d9b9f865123d6f4165d843c47a66d8b9",
   "shiome/資料.py": "87ca01f81b626b3ebaddaa8c62285583e925c381c1b4be523886b8b247e4c5d5"
