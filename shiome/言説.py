@@ -11,6 +11,7 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.stats import spearmanr
 
+from .実験 import 区間
 from .設定 import 根, 読む
 from .資料 import 国会列, 資料集
 
@@ -82,6 +83,17 @@ def 語別() -> list[tuple[str, int, int, float]]:
         k = sum(int(r["継続定型"]) for r in 行 if r["語"] == 語)
         出.append((語, n, k, k / n))
     return 出
+
+
+def 前期の検査() -> dict[str, float]:
+    """1980–2000年の「専守防衛」。解釈を広げた年に継続の定型が増えるという、集める前に記した予想を確かめる（事前登録.md）。"""
+    拡張 = 読む()["言説"]["前期の拡張年"]
+    with (根 / "資料" / "国会_前期.csv").open(encoding="utf-8") as f:
+        表 = {名: np.array([int(v) for v in 列]) for 名, *列 in zip(*csv.reader(f))}
+    n, k, 内 = 表["政府発言"], 表["政府_継続"], np.isin(表["年"], 拡張)
+    差 = lambda 窓: k[窓].sum() / n[窓].sum() - k[~窓].sum() / n[~窓].sum()
+    帰無 = np.array([差(np.roll(内, s)) for s in range(1, len(n))])
+    return {"拡張の年": float(k[内].sum() / n[内].sum()), "ほかの年": float(k[~内].sum() / n[~内].sum()), "差": float(差(内)), "p": float((1 + (帰無 >= 差(内)).sum()) / (1 + len(帰無)))}
 
 
 def 規則の精度(資: 資料集) -> dict[str, float | list[float]]:

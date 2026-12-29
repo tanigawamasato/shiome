@@ -153,6 +153,9 @@ for 塊 in (原 / "公船_月列.txt").read_text(encoding="utf-8").strip().split
 語別 = [塊.split() for 塊 in (原 / "国会_語別年列.txt").read_text(encoding="utf-8").strip().split(";")]
 書く("国会_語別.csv", "年 語 政府発言 継続定型", [[2000 + int(r[0]), w, r[1 + i], r[7 + i]] for r in 語別 for i, w in enumerate(語)])
 
+前期 = 読む("国会_前期.csv")
+書く("国会_前期.csv", " ".join(前期[0]), [list(r.values()) for r in 前期])
+
 # 著者が日本語の原文を読んで付けた判定。基準は「方針・解釈・枠内の継続を述べているか」。
 標本 = json.loads((原 / "言説標本.json").read_text(encoding="utf-8"))
 著者の判定 = {r["発言ID"]: r["著者"] for r in 読む("著者の判定.csv")}

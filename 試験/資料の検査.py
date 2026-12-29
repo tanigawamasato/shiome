@@ -26,17 +26,16 @@ def 検_出来事に出典がある():
         assert int(r["水準"]) == 0 or (r["出典"].strip() and r["判定根拠"].strip()), r["日付"]
 
 
-def 検_割れた符号にはすべて裁定がある():
+def 検_水準は三者の中央値():
     def 原(名):
         with (根 / "原資料" / 名).open(encoding="utf-8") as f:
             return {r["番号"]: r for r in csv.DictReader(f)}
 
-    符号, 裁定, 出来事 = 原("符号化者.csv"), 原("不一致の裁定.csv"), {r["番号"]: r for r in 表("出来事.csv")}
-    三者 = {番: {r["初回"], r["模型一"], r["模型二"]} for 番, r in 符号.items()}
-    assert set(裁定) == {番 for 番, 値 in 三者.items() if len(値) > 1}
-    assert all(r["理由"].strip() for r in 裁定.values())
-    for 番, 値 in 三者.items():
-        assert 出来事[番]["水準"] == (裁定[番]["水準"] if 番 in 裁定 else min(値)), 番
+    符号, 根拠, 出来事 = 原("符号化者.csv"), 原("判定根拠の訂正.csv"), {r["番号"]: r for r in 表("出来事.csv")}
+    for 番, r in 符号.items():
+        中央 = sorted((r["著者"], r["模型一"], r["模型二"]))[1]
+        assert 出来事[番]["水準"] == 中央, 番
+        assert 中央 == r["素案"] or 番 in 根拠, 番      # 素案と水準が違えば、区分と根拠も書き直してある
 
 
 def 検_作業メモが残っていない():
@@ -72,6 +71,13 @@ def 検_公船の年計が版090の年計と合う(資):
 def 検_国会の総数が収集時の総数と合う(資):
     和 = np.sum(list(資.国会.values()), axis=0)
     assert 和.tolist() == [4307, 664, 1061, 575, 164, 9251, 509]
+
+
+def 検_前期の総数が検索の件数と合う():
+    行 = 表("国会_前期.csv")
+    assert [int(r["年"]) for r in 行] == list(range(1980, 2001))
+    assert sum(int(r["政府発言"]) + int(r["他発言"]) for r in 行) == 2947
+    assert all(int(r["政府_継続_問われた"]) <= min(int(r["政府_継続"]), int(r["政府_問われた"])) for r in 行)
 
 
 def 検_試行の番号と日付(資):

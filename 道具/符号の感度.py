@@ -1,4 +1,4 @@
-"""誰の符号を採るかで結論が変わるかを見る。割れた記録の水準を差し替え、資料を作り直して地図と場面を計算する。
+"""誰の符号を採るかで結論が変わるかを見る。三者の列を一つの水準で置き換え、資料を作り直して地図と場面を計算する。
 
     python 道具/符号の感度.py      # 結果/符号の感度.csv
 """
@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
@@ -20,7 +21,8 @@ from shiome import 動き, 実験, 統合, 資料
 from shiome.模擬 import 条件, 模型
 from shiome.設定 import 読む
 
-案 = {"初回": lambda v: v[0], "模型一": lambda v: v[1], "模型二": lambda v: v[2], "多数": lambda v: sorted(v)[1], "最低": min, "最高": max, "裁定": None}
+者 = ("著者", "模型一", "模型二", "素案")
+案 = {**{名: (lambda v, i=i: v[i]) for i, 名 in enumerate(者)}, "最低": lambda v: min(v[:3]), "最高": lambda v: max(v[:3]), "中央値": lambda v: sorted(v[:3])[1]}
 
 
 def 表(経路: Path) -> list[dict[str, str]]:
@@ -28,18 +30,16 @@ def 表(経路: Path) -> list[dict[str, str]]:
         return list(csv.DictReader(f))
 
 
-def 差し替えた資料(選: object, 置場: Path) -> 資料.資料集:
-    """選は三者の水準から一つを取る関数。None なら裁定をそのまま使う。"""
+def 差し替えた資料(選: Callable[[list[int]], int], 置場: Path) -> 資料.資料集:
+    """選は、著者・模型一・模型二・素案の水準から一つを決める関数。"""
     for 名 in ("原資料", "道具", "shiome", "資料"):
         shutil.copytree(根 / 名, 置場 / 名)
     shutil.copy(根 / "設定.toml", 置場)
-    if 選:
-        符号 = {r["番号"]: [int(r[k]) for k in ("初回", "模型一", "模型二")] for r in 表(根 / "原資料" / "符号化者.csv")}
-        行 = [{**r, "水準": 選(符号[r["番号"]])} for r in 表(根 / "原資料" / "不一致の裁定.csv")]
-        with (置場 / "原資料" / "不一致の裁定.csv").open("w", encoding="utf-8", newline="") as f:
-            w = csv.DictWriter(f, 行[0])
-            w.writeheader()
-            w.writerows({**r, "区分": r["区分"] if r["水準"] else "対象外"} for r in 行)
+    行 = 表(根 / "原資料" / "符号化者.csv")
+    with (置場 / "原資料" / "符号化者.csv").open("w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, 行[0])
+        w.writeheader()
+        w.writerows({**r, **dict.fromkeys(者[:3], 選([int(r[k]) for k in 者]))} for r in 行)
     subprocess.run([sys.executable, str(置場 / "道具" / "資料作成.py")], check=True, capture_output=True)
     return 資料.開く(置場 / "資料")
 
