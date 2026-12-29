@@ -5,9 +5,11 @@
 from __future__ import annotations
 
 import csv
+import json
 import re
 from collections import defaultdict
 from pathlib import Path
+from statistics import median
 
 根 = Path(__file__).resolve().parent.parent
 原, 出力 = 根 / "原資料", 根 / "資料"
@@ -59,14 +61,15 @@ for 番, r in enumerate(読む("旧出来事.csv"), 1):
 日付順 = lambda r: (r[0], r[1], r[2])
 番号付き = [[番, *r] for 番, r in enumerate(sorted(出来事 + [r for 番, r in 追加 if not 番], key=日付順), 1)] + [[番, *r] for 番, r in 追加 if 番]
 訂正 = {int(r["番号"]): r for r in 読む("記述の訂正.csv")}
-裁定 = {int(r["番号"]): r for r in 読む("不一致の裁定.csv")}      # 三者の符号が割れた記録の最終判定
+水準 = {int(r["番号"]): median(int(r[者]) for 者 in ("著者", "模型一", "模型二")) for r in 読む("符号化者.csv")}      # 三者の中央値
+根拠 = {int(r["番号"]): r for r in 読む("判定根拠の訂正.csv")}      # 素案の区分と根拠が最終の水準に合わない記録
 for r in 番号付き:
     if r[0] in 訂正:
         r[8] = 訂正[r[0]]["記述"]
         r[10] = "; ".join(filter(None, (r[10], 訂正[r[0]]["URL"])))
-    if r[0] in 裁定:
-        d = 裁定[r[0]]
-        r[4:7] = int(d["水準"]), d["区分"], d["判定根拠"]
+    if r[0] in 根拠:
+        r[5:7] = 根拠[r[0]]["区分"], 根拠[r[0]]["判定根拠"]
+    r[4] = 水準.get(r[0], r[4])
 番号付き.sort(key=lambda r: 日付順(r[1:]))
 書く("出来事.csv", "番号 日付 国甲 国乙 水準 区分 判定根拠 行為 記述 出典 URL 確度", 番号付き)
 出来事 = [r[1:] for r in 番号付き]
@@ -150,11 +153,10 @@ for 塊 in (原 / "公船_月列.txt").read_text(encoding="utf-8").strip().split
 語別 = [塊.split() for 塊 in (原 / "国会_語別年列.txt").read_text(encoding="utf-8").strip().split(";")]
 書く("国会_語別.csv", "年 語 政府発言 継続定型", [[2000 + int(r[0]), w, r[1 + i], r[7 + i]] for r in 語別 for i, w in enumerate(語)])
 
-# 模型の読解が規則と食い違った標本。基準は「方針・解釈・枠内の継続を述べているか」。著者の列は著者が自分で付けた判定。
-読解の訂正 = {"116604304X00920070514_045": 0, "119313950X02420170606_111": 0, "118603815X00820140606_130": 0, "117403815X00220100311_200": 1, "118605254X00920140318_057": 1, "118005254X03020120726_041": 1, "118315254X00320130201_045": 1, "118005261X02420120418_217": 1, "118913950X02020150609_068": 1, "116605206X01420070427_180": 1, "118703968X00220141015_222": 1, "120813950X00820220412_163": 1, "121104376X01620230425_290": 1, "118903929X00720150605_023": 1}
-標本 = [塊.split() for 塊 in (原 / "言説標本.txt").read_text(encoding="utf-8").strip().split(";")]
+# 著者が日本語の原文を読んで付けた判定。基準は「方針・解釈・枠内の継続を述べているか」。
+標本 = json.loads((原 / "言説標本.json").read_text(encoding="utf-8"))
 著者の判定 = {r["発言ID"]: r["著者"] for r in 読む("著者の判定.csv")}
-書く("言説標本.csv", "発言ID URL 規則 模型 著者", [[i, "https://kokkai.ndl.go.jp/txt/" + i.replace("_", "/"), k, 読解の訂正.get(i, int(k)), 著者の判定[i]] for k, i in 標本])
+書く("言説標本.csv", "発言ID URL 規則 著者", [[x["発言ID"], x["URL"], x["規則"], 著者の判定[x["発言ID"]]] for x in 標本])
 
 if __name__ == "__main__":
     print(f"出来事 {len(出来事)}  事案 {len(事案)}  観測 {len(観測)}")

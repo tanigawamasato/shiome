@@ -11,7 +11,6 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.stats import spearmanr
 
-from . import 検証
 from .設定 import 根, 読む
 from .資料 import 国会列, 資料集
 
@@ -85,12 +84,15 @@ def 語別() -> list[tuple[str, int, int, float]]:
     return 出
 
 
-def 規則の精度(資: 資料集) -> dict[str, float]:
+def 規則の精度(資: 資料集) -> dict[str, float | list[float]]:
     """継続定型の規則を、標本80件の著者の判定と照らす。補正した割合は、規則の誤りをならした継続の発言の割合。"""
     with (根 / "資料" / "言説標本.csv").open(encoding="utf-8") as f:
-        規, 模, 著 = np.array([[int(r[k]) for k in ("規則", "模型", "著者")] for r in csv.DictReader(f)]).T
+        規, 著 = np.array([[int(r[k]) for k in ("規則", "著者")] for r in csv.DictReader(f)]).T
     値, _ = 月次(資)
     割合 = 値[:, 国会列.index("政府_継続")].sum() / 値[:, 国会列.index("政府発言")].sum()
-    適合, 見落とし = 著[規 == 1].mean(), 著[規 == 0].mean()
-    return {"適合率": float(適合), "見落とし率": float(見落とし), "標本": len(著), "規則の割合": float(割合), "補正した割合": float(割合 * 適合 + (1 - 割合) * 見落とし),
-            "著者と模型の一致": int((著 == 模).sum()), "著者と模型のκ": 検証.重み付き一致度(著, 模, 2, 重みあり=False)}
+    当, 外 = 著[規 == 1], 著[規 == 0]
+    反復 = 読む()["反復"]
+    rng = np.random.default_rng(反復["種"])
+    引 = lambda v: rng.choice(v, (反復["再標本"], len(v))).mean(axis=1)
+    return {"適合率": float(当.mean()), "見落とし率": float(外.mean()), "標本": len(著), "規則の割合": float(割合),
+            "補正した割合": float(割合 * 当.mean() + (1 - 割合) * 外.mean()), "区間": [float(v) for v in 区間(割合 * 引(当) + (1 - 割合) * 引(外))]}
