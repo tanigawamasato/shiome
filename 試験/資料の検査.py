@@ -74,6 +74,13 @@ def 検_国会の総数が収集時の総数と合う(資):
     assert 和.tolist() == [4307, 664, 1061, 575, 164, 9251, 509]
 
 
+def 検_前期の総数が検索の件数と合う():
+    行 = 表("国会_前期.csv")
+    assert [int(r["年"]) for r in 行] == list(range(1980, 2001))
+    assert sum(int(r["政府発言"]) + int(r["他発言"]) for r in 行) == 2947
+    assert all(int(r["政府_継続_問われた"]) <= min(int(r["政府_継続"]), int(r["政府_問われた"])) for r in 行)
+
+
 def 検_試行の番号と日付(資):
     assert [a.番号 for a in 資.試行] == list(range(1, len(資.試行) + 1))
     assert {a.成立 for a in 資.試行} == {True, False}

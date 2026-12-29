@@ -71,6 +71,18 @@ for (const x of 集.values()) {
 }
 console.log(Object.keys(表).sort().map((k) => [k, ...表[k]].join(",")).join("\n"));
 
+// 「専守防衛」だけで 1980–2000 年を集めたときの年別の表（原資料/国会_前期.csv）。
+// 問われた発言は、同じ会議のすぐ前の発言が政府以外で、同じ語を含むもの。
+const 年表 = {};
+for (const [ID, x] of 集) {
+  const r = (年表[x.月.slice(0, 4)] ??= [0, 0, 0, 0, 0, 0]);
+  if (!x.政府) { r[4] += 1; r[5] += +x.継続; continue; }
+  const [, 会議, 番] = ID.match(/^(.*_)(\d+)$/), 前 = 集.get(会議 + String(番 - 1).padStart(番.length, "0"));
+  const 問 = !!前 && !前.政府;
+  [1, x.継続, 問, x.継続 && 問].forEach((v, i) => (r[i] += +v));
+}
+console.log(Object.keys(年表).sort().map((k) => [k, ...年表[k]].join(",")).join("\n"));
+
 const 標本 = [];
 for (const 値 of [true, false]) {
   const 列 = [];
