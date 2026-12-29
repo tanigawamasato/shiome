@@ -1,9 +1,10 @@
 // 国会会議録検索システムの検索用 API から、六つの語を含む発言を集めて月別に数える。
 // https://kokkai.ndl.go.jp/api.html を開いたブラウザーのコンソールで実行する。
 // 仕様書の求めに従い、要求は一つずつ、数秒の間隔を置いて送る。
+// 最後に、規則を確かめる標本を政府発言から引く。種と発言IDを合わせた SHA-256 の小さい順なので、誰が引いても同じになる。
 const 語 = ["専守防衛", "反撃能力", "敵基地攻撃", "武器輸出三原則", "防衛装備移転三原則", "集団的自衛権"];
 const 期間 = ["2001-01-01", "2026-12-28"];
-const 間隔 = 3500, 件数 = 100;
+const 間隔 = 3500, 件数 = 100, 種 = "20261229", 標本数 = 40;
 const 待つ = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const 対象 = new RegExp(語.join("|"));
@@ -23,12 +24,40 @@ function 特徴(発言) {
   };
 }
 
+// 標本に見せる抜粋。語を含む文と、その前後の一文。
+function 抜粋(文章) {
+  const 文 = 文章.replace(/^○[^　]*　/, "").replace(/\s/g, "").split(/(?<=。)/);
+  const 要 = new Set(文.flatMap((s, i) => (対象.test(s) ? [i - 1, i, i + 1] : [])));
+  return 文.map((s, i) => (要.has(i) ? s : "…")).join("").replace(/…+/g, "…");
+}
+
+// 通信が切れても、間を置いて同じ頁から続ける。
+async function 取る(q) {
+  for (let 回 = 1; ; 回++) {
+    try {
+      const 応 = await (await fetch(`/api/speech?${q}`)).json();
+      if (応.speechRecord || 応.numberOfRecords === 0) return 応;
+      throw Error(JSON.stringify(応));
+    } catch (e) {
+      if (回 >= 60) throw e;
+      await 待つ(4 * 間隔);
+    }
+  }
+}
+
+async function 順(ID) {
+  const b = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(種 + ID)));
+  return [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+
 const 集 = new Map();
 for (const w of 語) {
   for (let 次 = 1; 次; ) {
-    const q = new URLSearchParams({ any: w, from: 期間[0], until: 期間[1], startRecord: 次, maximumRecords: 件数, recordPacking: "json" });
-    const 応 = await (await fetch(`/api/speech?${q}`)).json();
-    for (const s of 応.speechRecord ?? []) 集.set(s.speechID, 特徴(s));
+    const 応 = await 取る(new URLSearchParams({ any: w, from: 期間[0], until: 期間[1], startRecord: 次, maximumRecords: 件数, recordPacking: "json" }));
+    for (const s of 応.speechRecord ?? []) {
+      const x = 特徴(s);
+      集.set(s.speechID, x.政府 ? { ...x, 日付: s.date, 話者: s.speaker, 肩書: s.speakerPosition, URL: s.speechURL, 抜粋: 抜粋(s.speech) } : x);
+    }
     次 = 応.nextRecordPosition;
     await 待つ(間隔);
   }
@@ -41,3 +70,11 @@ for (const x of 集.values()) {
   else { r[5] += 1; r[6] += +x.継続; }
 }
 console.log(Object.keys(表).sort().map((k) => [k, ...表[k]].join(",")).join("\n"));
+
+const 標本 = [];
+for (const 値 of [true, false]) {
+  const 列 = [];
+  for (const [ID, x] of 集) if (x.政府 && x.継続 === 値) 列.push([await 順(ID), ID]);
+  標本.push(...列.sort().slice(0, 標本数).map(([, ID]) => ({ 発言ID: ID, 規則: +値, ...集.get(ID) })));
+}
+console.log(JSON.stringify(標本));
