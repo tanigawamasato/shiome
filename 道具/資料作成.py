@@ -58,9 +58,15 @@ for 番, r in enumerate(読む("旧出来事.csv"), 1):
 追加 = [(int(r["番号"] or 0), [r["日付"], r["国甲"], r["国乙"], int(r["水準"]), r["区分"], r["判定根拠"], r["行為"], r["記述"], r["出典"], r["URL"], r["確度"]]) for r in 読む("追加出来事.csv")]
 日付順 = lambda r: (r[0], r[1], r[2])
 番号付き = [[番, *r] for 番, r in enumerate(sorted(出来事 + [r for 番, r in 追加 if not 番], key=日付順), 1)] + [[番, *r] for 番, r in 追加 if 番]
-訂正 = {int(r["番号"]): r["記述"] for r in 読む("記述の訂正.csv")}
+訂正 = {int(r["番号"]): r for r in 読む("記述の訂正.csv")}
+裁定 = {int(r["番号"]): r for r in 読む("不一致の裁定.csv")}      # 三者の符号が割れた記録の最終判定
 for r in 番号付き:
-    r[8] = 訂正.get(r[0], r[8])
+    if r[0] in 訂正:
+        r[8] = 訂正[r[0]]["記述"]
+        r[10] = "; ".join(filter(None, (r[10], 訂正[r[0]]["URL"])))
+    if r[0] in 裁定:
+        d = 裁定[r[0]]
+        r[4:7] = int(d["水準"]), d["区分"], d["判定根拠"]
 番号付き.sort(key=lambda r: 日付順(r[1:]))
 書く("出来事.csv", "番号 日付 国甲 国乙 水準 区分 判定根拠 行為 記述 出典 URL 確度", 番号付き)
 出来事 = [r[1:] for r in 番号付き]

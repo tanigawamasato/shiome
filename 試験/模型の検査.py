@@ -182,6 +182,16 @@ def 検_一致度の両端():
     x = np.array([0, 1, 2, 3, 3, 2, 1, 0])
     assert 検証.重み付き一致度(x, x, 4) == pytest.approx(1)
     assert 検証.重み付き一致度(x, 3 - x, 4) == pytest.approx(-1)
+    assert 検証.重み付き一致度(x, x, 4, 重みあり=False) == pytest.approx(1)
+    assert 検証.多者一致度(np.column_stack([x, x, x]), 4) == pytest.approx(1)
+
+
+def 検_多者一致度は公刊例と一致する():
+    """Fleiss (1971) の計算例。10件、14人、5区分で κ=0.210。"""
+    数 = np.array([[0, 0, 0, 0, 14], [0, 2, 6, 4, 2], [0, 0, 3, 5, 6], [0, 3, 9, 2, 0], [2, 2, 8, 1, 1],
+                   [7, 7, 0, 0, 0], [3, 2, 6, 3, 0], [2, 5, 3, 2, 2], [6, 5, 2, 1, 0], [0, 2, 2, 3, 7]])
+    表 = np.array([np.repeat(np.arange(5), 行) for 行 in 数])
+    assert 検証.多者一致度(表, 5) == pytest.approx(0.210, abs=5e-4)
 
 
 def 検_正確確率は総当たりと一致する():

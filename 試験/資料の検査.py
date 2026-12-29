@@ -26,6 +26,19 @@ def 検_出来事に出典がある():
         assert int(r["水準"]) == 0 or (r["出典"].strip() and r["判定根拠"].strip()), r["日付"]
 
 
+def 検_割れた符号にはすべて裁定がある():
+    def 原(名):
+        with (根 / "原資料" / 名).open(encoding="utf-8") as f:
+            return {r["番号"]: r for r in csv.DictReader(f)}
+
+    符号, 裁定, 出来事 = 原("符号化者.csv"), 原("不一致の裁定.csv"), {r["番号"]: r for r in 表("出来事.csv")}
+    三者 = {番: {r["初回"], r["模型一"], r["模型二"]} for 番, r in 符号.items()}
+    assert set(裁定) == {番 for 番, 値 in 三者.items() if len(値) > 1}
+    assert all(r["理由"].strip() for r in 裁定.values())
+    for 番, 値 in 三者.items():
+        assert 出来事[番]["水準"] == (裁定[番]["水準"] if 番 in 裁定 else min(値)), 番
+
+
 def 検_作業メモが残っていない():
     for 経路 in (根 / "資料").glob("*.csv"):
         文 = 経路.read_text(encoding="utf-8")

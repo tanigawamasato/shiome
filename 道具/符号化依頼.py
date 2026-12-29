@@ -1,6 +1,6 @@
 """出来事の記述だけを並べた、符号化者向けの依頼文を作る。水準は載せず、順序は混ぜる。
 
-    python 道具/符号化依頼.py 出力先.md
+    python 道具/符号化依頼.py 出力先.md [番号 …]      # 番号を並べれば、その記録だけ
 """
 from __future__ import annotations
 
@@ -66,6 +66,8 @@ with (根 / "原資料" / "依頼から外す記録.csv").open(encoding="utf-8")
     外す = {r["番号"] for r in csv.DictReader(f)}
 with (根 / "資料" / "出来事.csv").open(encoding="utf-8") as f:
     行 = [r for r in csv.DictReader(f) if r["区分"] != "不在確認" and r["番号"] not in 外す]
+if len(sys.argv) > 2:
+    行 = [r for r in 行 if r["番号"] in sys.argv[2:]]
 random.Random(種).shuffle(行)
 文 = [指示.format(n=len(行))]
 for r in 行:
