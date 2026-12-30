@@ -9,7 +9,7 @@
 from __future__ import annotations
 
 import statistics
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -59,6 +59,15 @@ def 等分(*面: np.ndarray) -> np.ndarray:
     積 = np.stack(面)
     有 = np.isfinite(積)
     return np.divide(np.where(有, 積, 0).sum(axis=0), 有.sum(axis=0), out=np.full(積.shape[1:], np.nan), where=有.any(axis=0))
+
+
+def 二段で数える(資: 資料集) -> 資料集:
+    """制限の解除を二段で数えた資料。留保つきで外れたら一部、留保も外れたら残り。日本だけに当たる。"""
+    設 = 読む()["二段の数え方"]
+    日, 数, 反 = 資.列("jpn"), 資.解除数.copy(), 資.反対.copy()
+    数[:, 日] = sum(設["留保つき"] * (資.年 >= (外 or 資.年[0])) + (1 - 設["留保つき"]) * (資.年 >= (留 or np.inf)) for 外, 留 in 資.解除の段)
+    反[資.年 == 設["反対の年"], 日] = 設["反対"]
+    return replace(資, 解除数=数, 反対=反)
 
 
 def 入力(資: 資料集) -> 入力集:

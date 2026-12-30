@@ -63,6 +63,7 @@ class 資料集:
     解除数: np.ndarray        # 閉じた一覧の五つの制限のうち外れたもの
     域外約束: np.ndarray      # 域外での武力行使を含む約束の相手の数
     反対: np.ndarray          # 直近の主要な措置に反対した人の割合
+    解除の段: tuple[tuple[int | None, int | None], ...]   # 制限ごとに、外れた年と、留保も外れた年。空は観測の前、または留保が残る
     事案: tuple[事案, ...]
     試行: tuple[試行, ...]
     公船: dict[tuple[int, int], tuple[float, float]]            # 接続水域の日数、領海侵入の日数
@@ -105,6 +106,7 @@ def 開く(置場: Path = 置場) -> 資料集:
         国力=面("国力"), 駐留=面("米軍駐留"), 関係=関係,
         主敵=tuple(r["主敵"] for r in 国表), 保証国=tuple(r["保証国"] for r in 国表), 保証型=tuple(r["保証型"] for r in 国表),
         **{名: 面(名) for 名 in ("軍事支出", "兵器輸入", "演習", "敵対演習", "親近感", "守り手", "解除数", "域外約束", "反対")},
+        解除の段=tuple((int(r["外れた年"]) if r["外れた年"] else None, int(r["留保が外れた年"]) if r["留保が外れた年"] else None) for r in _表("解除の段.csv", 置場)),
         事案=tuple(
             事案(int(r["年"]), int(r["月"]) if r["月"] else None, r["行為国"], r["対象国"], int(r["水準"]), int(r["件数"]), r["系列"], r["確度"])
             for r in _表("事案.csv", 置場)
