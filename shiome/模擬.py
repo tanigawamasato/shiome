@@ -42,6 +42,8 @@ class 条件:
     脅威: np.ndarray            # 走行×年数
     保証: np.ndarray            # 走行×年数
     改正の年: int | None = None  # 何年目か。None は改正なし
+    浸食: float | None = None    # その年からの日本の浸食。None は設定の「改正後の浸食」
+    不安: np.ndarray | None = None   # 走行×国。条文が変わったこと自体を受けて、平年の脅威の知覚が増す割合
 
     @classmethod
     def 一定(cls, 年数: int, 脅威=1.0, 保証=1.0, 改正の年: int | None = None) -> 条件:
@@ -127,10 +129,11 @@ class 模型:
         記 = []
         for k in range(年数):
             if 条.改正の年 is not None and k + 1 >= 条.改正の年:
-                z[:, 日, 2] = 設["改正後の浸食"]
+                z[:, 日, 2] = 設["改正後の浸食"] if 条.浸食 is None else 条.浸食
             行, 跡, τ, π = self._一年(z, 跡, π, W)
             記.append((τ, π, z, 行))
-            平 = np.stack([np.clip(self.入.平年[:, 0] * 条.脅威[:, k, None], 0, 1), np.clip(self.入.平年[:, 1] * 条.保証[:, k, None], 0, 1)], axis=-1)
+            増 = 1 + 条.不安 if 条.不安 is not None and k + 2 >= 条.改正の年 else 1.0      # この年の環境は翌年の入力に現れる
+            平 = np.stack([np.clip(self.入.平年[:, 0] * 条.脅威[:, k, None] * 増, 0, 1), np.clip(self.入.平年[:, 1] * 条.保証[:, k, None], 0, 1)], axis=-1)
             z = self._翌年(z, 行, W, 平, 母)
         return 経路(self.資.年[-1] + 1 + np.arange(年数), *(np.stack(列, axis=1) for 列 in zip(*記)))
 
