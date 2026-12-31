@@ -147,6 +147,16 @@ def 検_二段で数えると2026年が段になり閉じた一覧では動か�
     assert (np.diff(別) >= -1e-12).all() and (別 <= 主 + 1e-12).all()
 
 
+def 検_伸長する国は一つの指標だけが裏返る(模):
+    国 = 模.資.列("chn")
+    別 = 実験.伸長する国の検査(模, "chn")
+    他 = np.arange(len(模.資.国)) != 国
+    np.testing.assert_array_equal(別.入.z[:, 他], 模.入.z[:, 他])
+    割, 敵 = (模.入.指標[k][:, 国] for k in ("軍事支出の割合", "敵対水準"))
+    np.testing.assert_allclose(別.入.z[:, 国, 0], (1 - 割 + 敵) / 2)
+    np.testing.assert_allclose(模.入.z[:, 国, 0], (割 + 敵) / 2)
+
+
 def 検_動きの値を知っている人工の過去から取り戻す(模):
     真 = 母数(np.array([0.25]), np.array([0.5]), np.array([0.2]))
     rng = np.random.default_rng(8)
